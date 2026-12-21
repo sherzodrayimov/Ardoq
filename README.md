@@ -2,6 +2,12 @@
 
 Ardoq — yaqin insonlarga maktub, tabrik va izhor yuborish uchun Telegram bot va Mini App.
 
+[Ardoq’ni GitHub Pages’da ochish](https://sherzodrayimov.github.io/Ardoq/)
+
+GitHub Pages’da sakkiz turdagi maktub yozish, surat va audio qo‘shish, maktubni oldindan ko‘rish va brauzerda saqlash mumkin. Qisqa matnli maktub havolasi boshqa qurilmada ham ochiladi. Havolaning o‘zida maktub matni bor va uni olgan kishi o‘qiy oladi. Suratli, ovozli va uzun maktublar brauzer xotirasida qoladi.
+
+Telegram akkaunti bilan kirish, faylli havolalar, javoblar va guruh tabriklari uchun quyidagi Node.js serverini HTTPS hostingda ishga tushiring.
+
 ## Kompyuterda sinash
 
 Node.js 24 yoki yangirog‘i kerak. Repozitoriyni yuklab olgach, loyiha ichidagi `ardoq` papkasida quyidagilarni bajaring.

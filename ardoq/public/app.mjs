@@ -4,6 +4,8 @@ const root = document.querySelector('#app');
 const toast = document.querySelector('#toast');
 const tg = window.Telegram?.WebApp;
 const inTelegram = Boolean(tg?.initData);
+const pagesMode = document.documentElement.dataset.mode === 'pages';
+const pagesHome = pagesMode ? new URL('.', location.href).pathname : '/';
 const themeChoices = {
   apology: ['dusk', 'pearl', 'garden'], thanks: ['pearl', 'petal', 'candle'],
   love: ['petal', 'dusk', 'pearl'], birthday: ['candle', 'petal', 'dusk'],
@@ -13,6 +15,7 @@ const themeChoices = {
 const stepNames = ['Kimga?', 'Gaplaring', 'Ko‘rinishi', 'Ko‘rib chiqish'];
 const idPattern = /^[A-Za-z0-9_-]{24}$/;
 let session;
+let pagesLetters;
 let screen = 'home';
 let draft;
 let visibleLetter;
@@ -50,12 +53,18 @@ function icon(name, className = '') {
   return `<span class="glyph ${className}" aria-hidden="true">${glyphs[name]}</span>`;
 }
 
+function pageUrl(route) {
+  if (!pagesMode) return route;
+  if (route === '/' || route.startsWith('/#')) return pagesHome + route.slice(1);
+  return `${pagesHome}#${route}`;
+}
+
 function header() {
   return `<header class="masthead">
-    <a class="brand" href="/" data-nav="home" aria-label="${brand.name}, bosh sahifa">
+    <a class="brand" href="${pageUrl('/')}" data-nav="home" aria-label="${brand.name}, bosh sahifa">
       <span class="brand-seal" aria-hidden="true">♡</span><span>${brand.name}<span class="brand-dot">.</span></span>
     </a>
-    <a href="/#maktublarim" data-nav="library" class="library-link"><span class="tiny-mail" aria-hidden="true"></span>Maktublarim</a>
+    <a href="${pageUrl('/#maktublarim')}" data-nav="library" class="library-link"><span class="tiny-mail" aria-hidden="true"></span>Maktublarim</a>
   </header>`;
 }
 
@@ -105,6 +114,7 @@ function home() {
         ${action('pick', 'Maktub yozish ' + icon('right'))}
         ${action('demo', 'Namuna ko‘rish', 'quiet')}
       </div>
+      ${pagesMode ? '<p class="caption">Maktublar shu brauzerda saqlanadi. Qisqa matnli xatni havola orqali yuborish mumkin.</p>' : ''}
     </div>
     <div class="hero-visual">${parcel('letter', true)}<span class="art-caption">Senga atab <span aria-hidden="true">♡</span></span></div>
   </section>
@@ -220,15 +230,17 @@ function writer() {
       ${mediaEditor(draft, draft.mood === 'memory')}
       ${draft.mood === 'memory' && draft.photo ? hotspotEditor() : ''}
       ${field('music', 'Qo‘shiq havolasi (ixtiyoriy)', draft.music, 'YouTube, Spotify yoki boshqa https:// havola', 500, 'type="url" inputmode="url"')}
-      ${draft.mood === 'birthday' ? `<label class="check"><input type="checkbox" name="group" ${draft.group ? 'checked' : ''}>
+      ${draft.mood === 'birthday' && !pagesMode ? `<label class="check"><input type="checkbox" name="group" ${draft.group ? 'checked' : ''}>
         Do‘stlarni ham tilak qo‘shishga taklif qilaman</label>` : ''}`;
   } else {
-    fields = `<h1>Yuborishdan oldin</h1><p class="lede">Maktub qabul qiluvchiga qanday ko‘rinishini tekshir. Keyin ulashish uchun havola yarat.</p>
+    fields = `<h1>${pagesMode ? 'Saqlashdan oldin' : 'Yuborishdan oldin'}</h1><p class="lede">${pagesMode
+      ? 'Maktub qanday ochilishini tekshir. Saqlagan xatingni «Maktublarim»dan topasan.'
+      : 'Maktub qabul qiluvchiga qanday ko‘rinishini tekshir. Keyin ulashish uchun havola yarat.'}</p>
       <div class="preview theme-${draft.theme}">
         ${parcel(draft.mood === 'birthday' ? 'gift' : 'letter')}
         <p>${h(draft.recipient)} uchun</p>${action('preview', 'Maktubni sinab ochish', 'soft')}
       </div>
-      <p class="caption">Havolaga ega odam maktubni ochishi mumkin.</p>`;
+      ${pagesMode ? '' : '<p class="caption">Havolaga ega odam maktubni ochishi mumkin.</p>'}`;
   }
   render(`<section class="interior compose-view">
     <div class="interior-top">${action('back', icon('back') + ' Orqaga', 'quiet')}<span class="mood-pill color-${mood.color}">${mood.icon} ${mood.name}</span></div>
@@ -237,7 +249,7 @@ function writer() {
     </ol>
     <form class="form-panel" id="writer">
       ${fields}<p class="error" id="form-error" aria-live="polite"></p>
-      <button class="button primary" type="submit">${step < 3 ? 'Davom etish' : 'Havola yaratish'} ${icon('right')}</button>
+      <button class="button primary" type="submit">${step < 3 ? 'Davom etish' : pagesMode ? 'Maktubni saqlash' : 'Havola yaratish'} ${icon('right')}</button>
     </form>
   </section>`);
 }
@@ -264,12 +276,16 @@ function links(id, invite = false) {
 
 function shareButtons(letter, invite = false) {
   const id = invite ? letter.invite : letter.id;
-  const { web, telegram } = links(id, invite);
+  const localLink = pagesMode ? pagesLetters.sharePagesLetter(letter, pagesHome) : '';
+  if (pagesMode && !localLink) {
+    return '<p class="caption">Havola orqali qisqa matnli maktub yuborish mumkin. Faylli yoki uzun maktublar shu brauzerda saqlanadi.</p>';
+  }
+  const { web, telegram } = pagesMode ? { web: localLink, telegram: localLink } : links(id, invite);
   const text = invite
     ? `${letter.recipient} uchun birga sovg‘a tayyorlayapmiz. Sen ham tilak qo‘shasanmi? 🎁`
     : `${moods[letter.mood].intro} 💌`;
   const share = `https://t.me/share/url?url=${encodeURIComponent(telegram)}&text=${encodeURIComponent(text)}`;
-  return `<div class="share-buttons">
+  return `${pagesMode ? '<p class="caption">Havolani olgan odam maktub matnini ochishi mumkin.</p>' : ''}<div class="share-buttons">
     ${action('telegram', 'Telegramda ulashish ' + icon('arrow'), 'primary', `data-url="${h(share)}"`)}
     ${action('copy', 'Havolani nusxalash', 'soft', `data-url="${h(web)}"`)}
     ${action('native-share', 'Boshqa ilovaga yuborish', 'quiet', `data-url="${h(web)}" data-message="${h(text)}"`)}
@@ -280,11 +296,11 @@ function success(letter) {
   render(`<section class="interior success-view">
     <div class="form-panel">
       <span class="success-icon" aria-hidden="true">✓</span>
-      <h1>Maktubing yuborishga tayyor</h1>
-      <p class="lede">${h(letter.recipient)} uchun yozgan maktubingni shu havola orqali ulash.</p>
+      <h1>${pagesMode ? 'Maktubing saqlandi' : 'Maktubing yuborishga tayyor'}</h1>
+      <p class="lede">${h(letter.recipient)} uchun yozgan maktubing ${pagesMode ? '«Maktublarim» bo‘limida.' : 'shu havola orqali ochiladi.'}</p>
       ${shareButtons(letter)}
-      <div class="panel-links"><a data-open href="/l/${letter.id}">Maktubni ochish ${icon('arrow')}</a>
-        <a href="/#maktublarim" data-nav="library">Maktublarim</a></div>
+      <div class="panel-links"><a data-open="${letter.id}" href="${pageUrl(`/l/${letter.id}`)}">Maktubni ochish ${icon('arrow')}</a>
+        <a href="${pageUrl('/#maktublarim')}" data-nav="library">Maktublarim</a></div>
     </div>
     ${letter.invite ? `<div class="form-panel invite-panel"><h2>Do‘stlardan tilak yig‘ish</h2>
       <p>Do‘stlarga shu taklif havolasini yubor. Ularning tilaklari bitta sovg‘ada yig‘iladi.</p>
@@ -356,14 +372,14 @@ function readLetter(first = false) {
       ${letter.sender ? `<p class="signature">Mehr bilan,<br><em>${h(letter.sender)}</em></p>` : ''}
     </article>
     <div class="reader-actions">
-    ${mode === 'demo' ? action('pick', 'O‘z maktubimni yozaman ' + icon('right')) : ''}
+    ${mode === 'demo' || mode === 'pages-link' ? action('pick', 'O‘z maktubimni yozaman ' + icon('right')) : ''}
     ${mode === 'preview' ? action('back', 'Muharrirga qaytish', 'soft') : ''}
     ${mode === 'shared' && !letter.isOwner
       ? `${action('reply', mood.reply + icon('right'))}
         ${letter.mood === 'apology' ? action('pause', 'Menga vaqt kerak', 'soft') : ''}
         ${action('home', 'Yangi maktub yozish', 'quiet')}`
       : ''}
-    ${mode === 'shared' && letter.isOwner ? `<div class="share-panel"><h2>Maktubni ulashish</h2>${shareButtons(letter)}
+    ${mode === 'pages-local' || (mode === 'shared' && letter.isOwner) ? `<div class="share-panel"><h2>Maktubni ulashish</h2>${shareButtons(letter)}
       ${letter.invite ? `<h2>Do‘stlarga taklif yuborish</h2>${shareButtons(letter, true)}` : ''}</div>` : ''}
     </div>
   </section>`, 'letter-shell');
@@ -399,17 +415,17 @@ function library(rows) {
   const format = new Intl.DateTimeFormat('uz-Latn', { day: 'numeric', month: 'long', year: 'numeric' });
   const cards = rows.map(row => `<li class="saved-item">
     <div class="saved-head"><span class="mood-icon color-${moods[row.mood].color}" aria-hidden="true">${moods[row.mood].icon}</span>
-      <div><h2><a href="/l/${row.id}" data-open>${h(row.recipient)} uchun ${icon('arrow')}</a></h2>
+      <div><h2><a href="${pageUrl(`/l/${row.id}`)}" data-open="${row.id}">${h(row.recipient)} uchun ${icon('arrow')}</a></h2>
         <p>${moods[row.mood].name} · ${format.format(row.created)}</p></div>
       ${action('delete', 'O‘chirish', 'tiny', `data-id="${row.id}"`)}
     </div>
     ${row.guests ? `<p class="caption">${row.guests} ta qo‘shilgan tilak</p>` : ''}
     ${row.pauses ? `<p class="caption">«Menga vaqt kerak» · ${row.pauses}</p>` : ''}
     ${row.replies.length ? `<div class="replies"><h3>Kelgan javoblar</h3>${row.replies.map(reply =>
-      `<a href="/l/${reply.id}" data-open>${reply.sender ? h(reply.sender) + 'dan javob' : 'Kelgan maktub'} ${icon('arrow')}</a>`).join('')}</div>` : ''}
+      `<a href="${pageUrl(`/l/${reply.id}`)}" data-open="${reply.id}">${reply.sender ? h(reply.sender) + 'dan javob' : 'Kelgan maktub'} ${icon('arrow')}</a>`).join('')}</div>` : ''}
   </li>`).join('');
   render(`<section class="interior library-view"><div class="interior-top">${action('home', icon('back') + ' Bosh sahifa', 'quiet')}</div>
-    <h1>Maktublarim</h1><p class="lede">Yozgan maktublaring, kelgan javoblar va qo‘shilgan tilaklar shu yerda.</p>
+    <h1>Maktublarim</h1><p class="lede">${pagesMode ? 'Shu brauzerda saqlagan maktublaring.' : 'Yozgan maktublaring, kelgan javoblar va qo‘shilgan tilaklar shu yerda.'}</p>
     ${rows.length ? `<ul class="saved-list">${cards}</ul>` : `<div class="form-panel empty"><span aria-hidden="true">♡</span><p>Hali maktub yozilmagan.</p>${action('pick', 'Birinchi maktubimni yozaman')}</div>`}
   </section>`);
 }
@@ -440,35 +456,45 @@ async function currentRoute() {
   const ticket = ++rendering;
   stopRecording(true);
   visibleLetter = null;
-  const parts = location.pathname.split('/');
-  const id = parts[2];
   const hash = location.hash;
+  const path = pagesMode ? (hash.startsWith('#/') ? hash.slice(1) : '/') : location.pathname;
+  const [, kind, id] = path.split('/');
 
-  if (location.pathname === '/' && hash === '#maktublarim') {
+  if (pagesMode && hash.startsWith('#xat=')) {
+    screen = 'letter';
+    try {
+      const letter = pagesLetters.readPagesLink(hash.slice(5));
+      visibleLetter = { letter, mode: 'pages-link' };
+      letterIntro(letter, 'pages-link');
+    } catch (error) {
+      trouble(error.message);
+    }
+  } else if (path === '/' && hash === '#maktublarim') {
     screen = 'library';
     loading('Maktublaring yuklanyapti…');
     try {
-      const rows = await api('/api/letters');
+      const rows = pagesMode ? await pagesLetters.listPagesLetters() : await api('/api/letters');
       if (ticket === rendering) library(rows);
     } catch (error) {
       if (ticket === rendering) trouble(error.message);
     }
-  } else if (location.pathname === '/' && hash === '#yozish' && draft) {
+  } else if (path === '/' && hash === '#yozish' && draft) {
     screen = 'write';
     writer();
-  } else if (location.pathname === '/' && hash === '#namuna') {
+  } else if (path === '/' && hash === '#namuna') {
     screen = 'demo';
     visibleLetter = { letter: mockLetter, mode: 'demo' };
     letterIntro(mockLetter, 'demo');
-  } else if (idPattern.test(id || '') && (parts[1] === 'l' || parts[1] === 'i')) {
-    screen = parts[1] === 'l' ? 'letter' : 'invite';
+  } else if (idPattern.test(id || '') && (kind === 'l' || (kind === 'i' && !pagesMode))) {
+    screen = kind === 'l' ? 'letter' : 'invite';
     loading();
     try {
       if (screen === 'letter') {
-        const letter = await api(`/api/letters/${id}`);
+        const letter = pagesMode ? await pagesLetters.getPagesLetter(id) : await api(`/api/letters/${id}`);
         if (ticket === rendering) {
-          visibleLetter = { letter, mode: 'shared' };
-          letterIntro(letter, 'shared');
+          const mode = pagesMode ? 'pages-local' : 'shared';
+          visibleLetter = { letter, mode };
+          letterIntro(letter, mode);
         }
       } else {
         const info = await api(`/api/invites/${id}`);
@@ -487,7 +513,8 @@ async function currentRoute() {
   }
 }
 
-function navigate(url, replace = false) {
+function navigate(route, replace = false) {
+  const url = pageUrl(route);
   if (location.pathname + location.hash !== url) {
     if (replace) history.replaceState(null, '', url);
     else history.pushState(null, '', url);
@@ -699,7 +726,9 @@ async function copy(link) {
 
 function confirmDelete(id) {
   const dialog = document.createElement('dialog');
-  dialog.innerHTML = `<h2>Maktub o‘chirilsinmi?</h2><p>Bu maktubning havolasi ishlamay qoladi va biriktirilgan fayllar o‘chadi.</p>
+  dialog.innerHTML = `<h2>Maktub o‘chirilsinmi?</h2><p>${pagesMode
+    ? 'Maktub va fayllari shu brauzerdan o‘chadi. Avval yuborilgan matnli havola ochilaveradi.'
+    : 'Bu maktubning havolasi ishlamay qoladi va biriktirilgan fayllar o‘chadi.'}</p>
     <form method="dialog"><button class="button soft" value="cancel" autofocus>Bekor qilish</button>
     <button class="button primary" value="delete">O‘chirish</button></form>`;
   document.body.append(dialog);
@@ -708,7 +737,8 @@ function confirmDelete(id) {
     dialog.remove();
     if (!confirmed) return;
     try {
-      await api(`/api/letters/${id}`, { method: 'DELETE' });
+      if (pagesMode) await pagesLetters.deletePagesLetter(id);
+      else await api(`/api/letters/${id}`, { method: 'DELETE' });
       if (screen === 'library') await currentRoute();
       announce('Maktub o‘chirildi.');
     } catch (error) {
@@ -764,7 +794,7 @@ root.addEventListener('click', async event => {
   if (busy) return;
   if (control.hasAttribute('data-open')) {
     returnFromRead = (screen === 'library' ? '/#maktublarim' : '/');
-    navigate(control.getAttribute('href'));
+    navigate(`/l/${control.dataset.open}`);
     return;
   }
   const { act, nav, mood, index, url, kind, id, message } = control.dataset;
@@ -776,7 +806,7 @@ root.addEventListener('click', async event => {
     case 'compose': compose(mood); break;
     case 'demo': navigate('/#namuna'); break;
     case 'retry':
-      if (!session) await boot();
+      if (pagesMode ? !pagesLetters : !session) await boot();
       else await currentRoute();
       break;
     case 'suggest': suggest(Number(index)); break;
@@ -895,14 +925,16 @@ root.addEventListener('submit', async event => {
   button.disabled = true;
   try {
     if (form.id === 'writer') {
-      const result = await api('/api/letters', { method: 'POST', body: draft });
-      const letter = { ...result, mood: draft.mood, recipient: draft.recipient };
+      const result = pagesMode
+        ? await pagesLetters.savePagesLetter(draft)
+        : await api('/api/letters', { method: 'POST', body: draft });
+      const letter = { mood: draft.mood, recipient: draft.recipient, ...result };
       draft = null;
       screen = 'success';
-      history.replaceState(null, '', '/#tayyor');
+      history.replaceState(null, '', pageUrl('/#tayyor'));
       window.scrollTo(0, 0);
       success(letter);
-      announce('Maktub havolasi tayyor.', true);
+      announce(pagesMode ? 'Maktub saqlandi.' : 'Maktub havolasi tayyor.', true);
     } else if (form.id === 'guest') {
       await api(`/api/invites/${activeInvite.id}`, { method: 'POST', body: guestDraft });
       guestDraft = null;
@@ -935,7 +967,8 @@ async function boot() {
       history.replaceState(null, '', `/${start[0]}/${start.slice(2)}`);
     }
     loading('Ilova tayyorlanyapti…');
-    session = await api('/api/session');
+    if (pagesMode) pagesLetters = await import('./pages-letters.mjs');
+    else session = await api('/api/session');
     await currentRoute();
   } catch (error) {
     trouble(error.message || 'Serverga ulanib bo‘lmadi.');
