@@ -1,4 +1,4 @@
-import { brand, moods, themes, year, suggestions, mockLetter } from './content.mjs';
+import { brand, moods, themes, year, suggestions, mockLetter } from './content.mjs?v=2';
 
 const root = document.querySelector('#app');
 const toast = document.querySelector('#toast');
@@ -29,6 +29,7 @@ let activeInvite;
 let pendingSpot;
 let returnFromRead = '/';
 let telegramReady = false;
+let moodResizeObserver;
 
 function escape(value = '') {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -69,6 +70,7 @@ function header() {
 }
 
 function render(html, classes = '') {
+  moodResizeObserver?.disconnect();
   root.innerHTML = `<div class="shell ${classes}">${header()}<main id="main" tabindex="-1">${html}</main>
     <footer class="footer"><span>${brand.name}<span class="brand-dot">.</span></span><span>Mehr bilan <span aria-hidden="true">♡</span></span></footer></div>`;
   if (inTelegram && tg.BackButton) {
@@ -123,10 +125,37 @@ function home() {
     <span><span class="season-label">YANGI YIL MAKTUBI</span><span class="season-title">${year}-yilni iliq tilak bilan kuzat.</span></span>
     <span class="season-arrow" aria-hidden="true">↗</span>
   </button>
-  <section id="moods" class="mood-section">
-    <div class="section-intro"><h2>Nima yozging keladi?</h2><p>Maktubingga mos mavzuni tanla.</p></div>
-    <div class="mood-grid">${cards}</div>
+  <section id="moods" class="mood-section" aria-labelledby="mood-heading">
+    <div class="section-intro">
+      <div><h2 id="mood-heading">Maktubing nimadan boshlanadi?</h2><p id="mood-hint">Kartalarni yon tomonga surib, mos mavzuni tanla.</p></div>
+      <div class="mood-controls">
+        <button type="button" class="mood-scroll" data-act="mood-prev" aria-label="Oldingi mavzular" aria-controls="mood-track" aria-disabled="true">${icon('back')}</button>
+        <button type="button" class="mood-scroll" data-act="mood-next" aria-label="Keyingi mavzular" aria-controls="mood-track">${icon('right')}</button>
+      </div>
+    </div>
+    <div id="mood-track" class="mood-track" aria-describedby="mood-hint">${cards}</div>
   </section>`, 'home-shell');
+  const track = document.getElementById('mood-track');
+  const previous = root.querySelector('[data-act="mood-prev"]');
+  const next = root.querySelector('[data-act="mood-next"]');
+  const updateControls = () => {
+    previous.setAttribute('aria-disabled', String(track.scrollLeft <= 1));
+    next.setAttribute('aria-disabled', String(track.scrollLeft + track.clientWidth >= track.scrollWidth - 1));
+  };
+  track.addEventListener('scroll', updateControls, { passive: true });
+  moodResizeObserver = new ResizeObserver(updateControls);
+  moodResizeObserver.observe(track);
+  updateControls();
+}
+
+function scrollMoods(direction) {
+  const track = document.getElementById('mood-track');
+  const offsets = Array.from(track.children, card => card.offsetLeft - track.firstElementChild.offsetLeft);
+  const current = track.scrollLeft;
+  const target = direction > 0
+    ? offsets.find(offset => offset > current + 2) ?? track.scrollWidth
+    : offsets.findLast(offset => offset < current - 2) ?? 0;
+  track.scrollTo({ left: target, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 }
 
 function baseDraft(mood, parent, recipient) {
@@ -317,7 +346,7 @@ function letterIntro(letter, mode) {
       ${mode === 'demo' ? '<span class="mood-pill">Namuna</span>' : ''}</div>
     <div class="letter-intro-copy">
       <h1>${title}</h1>
-      <p>${mood.intro}</p>
+      <p>${mode === 'demo' ? mockLetter.intro : mood.intro}</p>
       ${action('open-letter', parcel(letter.mood === 'birthday' ? 'gift' : 'letter'), 'art-button', `aria-label="${button}"`)}
       ${action('open-letter', button + icon('right'))}
       ${letter.sender ? `<p class="from">Kimdan · ${h(letter.sender)}</p>` : ''}
@@ -791,7 +820,7 @@ root.addEventListener('click', async event => {
   const control = event.target.closest('[data-act], [data-nav], [data-open]');
   if (!control) return;
   event.preventDefault();
-  if (busy) return;
+  if (busy || control.getAttribute('aria-disabled') === 'true') return;
   if (control.hasAttribute('data-open')) {
     returnFromRead = (screen === 'library' ? '/#maktublarim' : '/');
     navigate(`/l/${control.dataset.open}`);
@@ -802,6 +831,8 @@ root.addEventListener('click', async event => {
     case 'home': navigate('/'); break;
     case 'library': navigate('/#maktublarim'); break;
     case 'pick': pickMood(); break;
+    case 'mood-prev': scrollMoods(-1); break;
+    case 'mood-next': scrollMoods(1); break;
     case 'back': back(); break;
     case 'compose': compose(mood); break;
     case 'demo': navigate('/#namuna'); break;
