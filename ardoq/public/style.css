@@ -121,17 +121,14 @@ img { display: block; max-width: 100%; }
 .season-title { display: block; font: 23px/1.18 var(--serif); }
 .season-arrow { justify-self: end; color: #f1c9b3; font-size: 21px; }
 .mood-section { padding: 38px 0 49px; scroll-margin-top: 18px; }
-.section-intro { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.section-intro { margin-bottom: 16px; }
 .section-intro h2, .form-panel h2, .share-panel h2 { font: 400 clamp(26px, 4vw, 38px)/1.1 var(--serif); letter-spacing: -.042em; }
 .section-intro p { margin-top: 7px; color: var(--muted); font-size: 14px; }
 .mood-track { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(238px, 28%, 304px); gap: 12px; overflow-x: auto;
   scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #bc8b98 #f0e3da;
-  padding: 4px 4px 12px; scroll-padding-inline: 4px; }
-.mood-controls { display: flex; flex: none; gap: 7px; }
-.mood-scroll { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: #fffaf4; color: var(--berry);
-  display: grid; place-items: center; transition: background .2s, border-color .2s; }
-.mood-scroll:hover:not([aria-disabled="true"]) { background: #f4e4e3; border-color: #d5b1b8; }
-.mood-scroll[aria-disabled="true"] { color: #76645f; background: transparent; opacity: .62; cursor: default; }
+  padding: 4px 4px 12px; scroll-padding-inline: 4px; user-select: none; }
+.mood-track.is-dragging { scroll-snap-type: none; cursor: grabbing; }
+.mood-track.is-dragging button:not(:disabled) { cursor: grabbing; }
 .color-lilac { --mood-bg: #eee4f4; --mood-text: #563b66; }
 .color-ochre { --mood-bg: #f7e8cc; --mood-text: #735224; }
 .color-rose { --mood-bg: #f7dfe4; --mood-text: #7d2947; }
@@ -139,14 +136,17 @@ img { display: block; max-width: 100%; }
 .color-blue { --mood-bg: #e1eaf1; --mood-text: #3a536c; }
 .color-sage { --mood-bg: #e3ebda; --mood-text: #3c5637; }
 .color-sand { --mood-bg: #f3e8dc; --mood-text: #704737; }
-.mood-card { scroll-snap-align: start; border-radius: 16px; display: grid; grid-template-columns: 1fr auto; gap: 12px;
-  align-content: start; text-align: left; min-height: 154px; padding: 16px; color: var(--ink); background: #fffaf4;
+.mood-card { scroll-snap-align: start; border-radius: 16px; display: grid; grid-template-rows: 1fr auto;
+  min-height: 186px; color: var(--ink); background: #fffaf4;
   background: linear-gradient(145deg, var(--mood-bg), #fffaf4 78%); border: 1px solid #ebdfd4;
-  transition: background-color .25s, border-color .25s, transform .25s var(--ease); }
+  transition: border-color .25s, transform .25s var(--ease); }
+.mood-compose { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-content: start; padding: 16px 16px 8px;
+  text-align: left; border: 0; border-radius: inherit; background: transparent; }
+.mood-sample.button { justify-self: start; margin: 0 7px 7px; min-height: 44px; color: var(--mood-text); }
 @media (hover: hover) {
   .mood-card:hover { transform: translateY(-2px); border-color: #c5a9a1; }
 }
-.mood-card:focus-visible { outline-offset: 2px; }
+.mood-compose:focus-visible, .mood-sample:focus-visible { outline-offset: -3px; }
 .mood-icon { width: 42px; height: 42px; border-radius: 12px; background: var(--mood-bg, #f3e4dc); display: grid; place-items: center; font-size: 21px; }
 .mood-copy { display: grid; grid-column: 1 / -1; gap: 6px; min-width: 0; }
 .mood-title { font-size: 17px; font-weight: 730; line-height: 1.19; }
@@ -319,11 +319,12 @@ dialog form { display: flex; flex-wrap: wrap; gap: 6px; }
   .season-label { font-size: 8px; }
   .season-arrow { font-size: 17px; }
   .mood-section { padding: 22px 0 33px; }
-  .section-intro { margin-bottom: 10px; gap: 9px; }
+  .section-intro { margin-bottom: 10px; }
   .section-intro p { font-size: 12px; }
-  .mood-controls { gap: 4px; }
   .mood-track { grid-auto-columns: clamp(196px, 74%, 260px); gap: 10px; }
-  .mood-card { gap: 10px; min-height: 140px; padding: 13px; border-radius: 14px; }
+  .mood-card { min-height: 168px; border-radius: 14px; }
+  .mood-compose { gap: 10px; padding: 13px 13px 6px; }
+  .mood-sample.button { margin-inline-start: 4px; }
   .mood-icon { width: 32px; height: 32px; border-radius: 9px; font-size: 17px; grid-column: 1; }
   .mood-title { font-size: 16px; }
   .interior, .letter-intro, .letter-reader { margin-top: 12px; margin-bottom: 28px; }

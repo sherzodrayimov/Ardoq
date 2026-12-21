@@ -17,7 +17,8 @@ const files = {
   '/style.css': 'text/css; charset=utf-8',
   '/app.mjs': 'text/javascript; charset=utf-8',
   '/content.mjs': 'text/javascript; charset=utf-8',
-  '/icon.png': 'image/png'
+  '/icon.png': 'image/png',
+  '/namuna-esdalik.jpg': 'image/jpeg'
 };
 
 const staticFiles = new Map(Object.entries(files).map(([path, type]) => [

@@ -105,13 +105,79 @@ export const suggestions = {
   newyear: ['Bu yil men bilan bo‘lganing uchun rahmat.', 'Bu yil seni xafa qilgan bo‘lsam, kechir.', 'Yangi yilda ham hayotimda bo‘lishingni xohlayman.', 'Bu yilgi eng yaxshi xotiram — sen bilan.', `${year + 1}-yilda senga tilagim bor.`]
 };
 
-export const mockLetter = {
-  mood: 'thanks', theme: 'petal', recipient: 'Onajon', sender: 'Farzandingiz',
-  intro: 'Onajon, sizga anchadan beri rahmat aytgim kelardi. Shu gaplarimni siz uchun yozdim.',
-  answers: [
-    'Darsdan charchab qaytgan paytlarimda choy damlab berardingiz. Keyin yonimga o‘tirib, kunim qanday o‘tganini so‘rardingiz.',
-    'Shu savolingizni hali ham yaxshi eslayman. Siz bilan gaplashganimdan keyin ko‘nglim ancha yengil tortardi.',
-    'Meni shoshirmay tinglaganingiz uchun rahmat, onajon. Sizni juda yaxshi ko‘raman. 🤍'
-  ],
-  entries: [], hotspots: []
+export const sampleLetters = {
+  apology: {
+    theme: 'dusk', recipient: 'Aziz', sender: 'Jasur',
+    intro: 'Aziz, kechagi gapimiz haqida o‘ylab qoldim. Senga bir gap yozdim.',
+    answers: [
+      'Kecha gapingni bo‘lib, hammaning oldida ovozimni balandlatdim. Shu ishim uchun sendan uzr so‘rayman.',
+      'Sen nima demoqchi ekaningni oxirigacha eshitishim kerak edi. O‘zimni oqlashga shoshilib, seni tinglamadim.',
+      'Xohlasang, keyin bu haqda gaplashamiz. Hozir javob berishing shart emas.'
+    ]
+  },
+  thanks: {
+    theme: 'pearl', recipient: 'Onajon', sender: 'Farzandingiz',
+    intro: 'Onajon, sizga anchadan beri rahmat aytgim kelardi. Bu maktubni siz uchun yozdim.',
+    answers: [
+      'Darsdan charchab qaytgan paytlarimda choy damlab berardingiz. Keyin yonimga o‘tirib, kunim qanday o‘tganini so‘rardingiz.',
+      'Shu savolingizni hali ham yaxshi eslayman. Siz bilan gaplashganimdan keyin ko‘nglim ancha yengil tortardi.',
+      'Meni shoshirmay tinglaganingiz uchun rahmat, onajon. Sizni juda yaxshi ko‘raman.'
+    ]
+  },
+  love: {
+    theme: 'petal', recipient: 'Sevinch', sender: 'Kamol',
+    intro: 'Sevinch, odatda yoningda aytishga uyaladigan gaplarimni bu safar yozdim.',
+    answers: [
+      'Birinchi uchrashuvimizda qahvam sovib qolganini eslayman. Suhbatimiz shunchalik qiziq ediki, ichish ham esimdan chiqibdi.',
+      'Yoningda o‘zimni erkin his qilaman. Birga jim o‘tirganimizda ham gap topishga shoshilmayman.',
+      'O‘sha yomg‘irli kuni bekatgacha bir soyabon ostida yurganimiz yodimda. Ikkovimizning ham bir yengimiz jiqqa ho‘l bo‘lgandi.',
+      'Seni yaxshi ko‘raman, Sevinch. Oddiy kunlarimni ham sen bilan bo‘lishgim keladi.'
+    ]
+  },
+  birthday: {
+    theme: 'candle', recipient: 'Otajon', sender: 'Farzandingiz',
+    title: 'Tug‘ilgan kuningiz muborak, otajon!',
+    intro: 'Otajon, tug‘ilgan kuningizga atab siz uchun kichik sovg‘a tayyorladim.',
+    answers: [
+      'Sog‘ bo‘ling, otajon. Shu yili o‘zingiz yoqtirgan ishlar bilan shug‘ullanishga ko‘proq vaqtingiz bo‘lsin.',
+      'Velosiped haydashni o‘rgatganingiz esimda. Men qo‘rqqanimda, orqamdan yugurib, o‘rindiqni ushlab turardingiz. Qo‘lingizni qo‘yib yuborganingizni ancha keyin payqagandim.',
+      'Yakshanba kuni birga nonushta qilaylik. Bu safar choyni men damlayman.'
+    ]
+  },
+  miss: {
+    theme: 'dusk', recipient: 'Dilnoza', sender: 'Malika',
+    intro: 'Dilnoza, bugun eski odatimiz esimga tushdi. Seni sog‘indim.',
+    answers: [
+      'Bugun uyga qaytayotib, ikkimiz har juma somsa oladigan do‘kon yonidan o‘tdim. Sen doim pechdan hozirgina chiqqanini so‘rarding. Shu odatingni eslab kuldim.',
+      'Qachon kelsang, yana o‘sha yerdan somsa olamiz. Ungacha bir kuni telefonlashaylik, gaplar yig‘ilib qoldi.'
+    ]
+  },
+  newyear: {
+    theme: 'garden', recipient: 'Muallimim', sender: 'Shogirdingiz',
+    intro: 'Ustoz, yil yakunida sizga rahmat aytib, bir tilak yozgim keldi.',
+    answers: [
+      'Bu yil menga bergan darslaringiz va sabringiz uchun rahmat.',
+      'Birinchi inshomni qayta yozayotganimda, nimalar o‘xshaganini birma-bir aytib bergandingiz. O‘shandan keyin yozishdan kamroq qo‘rqadigan bo‘ldim.',
+      'Yangi yilda sog‘ligingiz mustahkam bo‘lsin. Oila a’zolaringiz bilan ko‘proq xotirjam kunlar o‘tkazishingizni tilayman.'
+    ]
+  },
+  secret: {
+    theme: 'petal', recipient: 'Madina', sender: 'Lola',
+    intro: 'Madina, ko‘rishganimizda aytishga ulgurmaydigan bir gapim bor.',
+    answers: [
+      'Yangi maktabga kelgan kunim yoningdagi joyni menga bo‘shatganding. O‘shanda hech kimni tanimasdim, sen esa tanaffusda qayerga borishimizni ham ko‘rsatding.',
+      'Bu ish sen uchun oddiy tuyulgandir. Men uchun o‘sha kunni ancha yengil qilgan. Do‘stligimizni juda qadrlayman.'
+    ]
+  },
+  memory: {
+    theme: 'garden', recipient: 'Kamola', sender: 'Sevara',
+    intro: 'Kamola, hovlida birga choy ichgan kunimiz esingdami? Suratdagi ikkita belgini bosib ko‘r.',
+    answers: ['Telefonlarimizni uyda qoldirib, hovlida miriqib gaplashgan kunimiz.'],
+    photo: new URL('./namuna-esdalik.jpg', import.meta.url).href,
+    photoAlt: 'Hovlidagi stol ustida ikki piyola choy va bir xalta o‘rik',
+    hotspots: [
+      { x: 24, y: 58, text: 'Choyimiz sovib qolganda ham gapimiz tugamagandi.' },
+      { x: 75, y: 67, text: 'Eng pishgan o‘rikni menga uzatganding. Bittadan yeymiz deb, yarmini tugatib qo‘ygandik.' }
+    ]
+  }
 };
