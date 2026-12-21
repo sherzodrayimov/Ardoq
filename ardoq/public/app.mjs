@@ -1,0 +1,946 @@
+import { brand, moods, themes, year, suggestions, mockLetter } from './content.mjs';
+
+const root = document.querySelector('#app');
+const toast = document.querySelector('#toast');
+const tg = window.Telegram?.WebApp;
+const inTelegram = Boolean(tg?.initData);
+const themeChoices = {
+  apology: ['dusk', 'pearl', 'garden'], thanks: ['pearl', 'petal', 'candle'],
+  love: ['petal', 'dusk', 'pearl'], birthday: ['candle', 'petal', 'dusk'],
+  miss: ['dusk', 'garden', 'pearl'], newyear: ['garden', 'candle', 'dusk'],
+  secret: ['petal', 'dusk', 'pearl'], memory: ['pearl', 'garden', 'petal']
+};
+const stepNames = ['Kimga?', 'Gaplaring', 'Ko‘rinishi', 'Ko‘rib chiqish'];
+const idPattern = /^[A-Za-z0-9_-]{24}$/;
+let session;
+let screen = 'home';
+let draft;
+let visibleLetter;
+let revealIndex = 0;
+let rendering = 0;
+let toastTimer;
+let recorder;
+let busy = false;
+let guestDraft;
+let activeInvite;
+let pendingSpot;
+let returnFromRead = '/';
+let telegramReady = false;
+
+function escape(value = '') {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+}
+
+const h = escape;
+const action = (name, text, style = 'primary', extra = '') =>
+  `<button type="button" class="button ${style}" data-act="${name}" ${extra}>${text}</button>`;
+
+function announce(message, haptic = false) {
+  toast.textContent = message;
+  toast.classList.add('shown');
+  if (haptic && inTelegram) tg.HapticFeedback?.notificationOccurred?.('success');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('shown'), 4000);
+}
+
+function icon(name, className = '') {
+  const glyphs = { arrow: '↗', right: '→', back: '←', sparkle: '✦', close: '×', add: '+', link: '↗' };
+  return `<span class="glyph ${className}" aria-hidden="true">${glyphs[name]}</span>`;
+}
+
+function header() {
+  return `<header class="masthead">
+    <a class="brand" href="/" data-nav="home" aria-label="${brand.name}, bosh sahifa">
+      <span class="brand-seal" aria-hidden="true">♡</span><span>${brand.name}<span class="brand-dot">.</span></span>
+    </a>
+    <a href="/#maktublarim" data-nav="library" class="library-link"><span class="tiny-mail" aria-hidden="true"></span>Maktublarim</a>
+  </header>`;
+}
+
+function render(html, classes = '') {
+  root.innerHTML = `<div class="shell ${classes}">${header()}<main id="main" tabindex="-1">${html}</main>
+    <footer class="footer"><span>${brand.name}<span class="brand-dot">.</span></span><span>Mehr bilan <span aria-hidden="true">♡</span></span></footer></div>`;
+  if (inTelegram && tg.BackButton) {
+    if (screen === 'home') tg.BackButton.hide();
+    else tg.BackButton.show();
+  }
+}
+
+function focusMain() {
+  requestAnimationFrame(() => root.querySelector('main')?.focus({ preventScroll: true }));
+}
+
+function parcel(kind = 'letter', hero = false, opened = false) {
+  return `<span class="art ${hero ? 'art-hero' : ''} ${opened ? 'is-open' : ''}" aria-hidden="true">
+    <span class="art-orbit"></span><span class="art-orbit secondary"></span>
+    <span class="art-spark spark-one">✧</span><span class="art-spark spark-two">✦</span>
+    <span class="art-spark spark-three">✧</span><span class="art-spark spark-four">·</span>
+    <span class="art-spark spark-five">✧</span>
+    ${kind === 'gift' ? `<span class="gift"><span class="gift-box"></span><span class="gift-lid"></span>
+      <span class="gift-ribbon"></span><span class="gift-tag">♡</span></span>` : `
+      <span class="envelope"><span class="env-back"></span><span class="env-paper">
+        <span class="paper-top">${brand.name.toUpperCase()}</span><span class="paper-heart">♡</span><span class="paper-rules"></span>
+      </span><span class="env-front"></span><span class="env-front-light"></span><span class="env-flap"></span>
+      <span class="env-seal">♡</span></span>`}
+  </span>`;
+}
+
+function home() {
+  document.title = brand.title;
+  const cards = Object.entries(moods).map(([key, mood]) => `
+    <button type="button" class="mood-card color-${mood.color}" data-act="compose" data-mood="${key}">
+      <span class="mood-icon" aria-hidden="true">${mood.icon}</span>
+      <span class="mood-copy"><span class="mood-title">${mood.title}</span><span class="mood-description">${mood.detail}</span></span>
+      <span class="card-arrow" aria-hidden="true">↗</span>
+    </button>`).join('');
+
+  render(`<section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span aria-hidden="true">✦</span> XAT, TABRIK VA IZHOR</p>
+      <h1>Yaqiningga<br><em>yurakdan yoz.</em></h1>
+      <p>Rahmat, sog‘inch yoki bir iliq tilak. Yuragingdagi so‘zlarni u uchun maktubga aylantir.</p>
+      <div class="hero-actions">
+        ${action('pick', 'Maktub yozish ' + icon('right'))}
+        ${action('demo', 'Namuna ko‘rish', 'quiet')}
+      </div>
+    </div>
+    <div class="hero-visual">${parcel('letter', true)}<span class="art-caption">Senga atab <span aria-hidden="true">♡</span></span></div>
+  </section>
+  <button type="button" class="season" data-act="compose" data-mood="newyear">
+    <span class="season-icon" aria-hidden="true">✧</span>
+    <span><span class="season-label">YANGI YIL MAKTUBI</span><span class="season-title">${year}-yilni iliq tilak bilan kuzat.</span></span>
+    <span class="season-arrow" aria-hidden="true">↗</span>
+  </button>
+  <section id="moods" class="mood-section">
+    <div class="section-intro"><h2>Nima yozging keladi?</h2><p>Maktubingga mos mavzuni tanla.</p></div>
+    <div class="mood-grid">${cards}</div>
+  </section>`, 'home-shell');
+}
+
+function baseDraft(mood, parent, recipient) {
+  return {
+    mood, parent: parent || '', theme: themeChoices[mood][0], recipient: recipient || '',
+    sender: '', answers: [], music: '', photo: '', voice: '', group: false, hotspots: [], step: 0,
+    requestKey: crypto.randomUUID()
+  };
+}
+
+function compose(mood, parent = '', recipient = '') {
+  if (!Object.hasOwn(moods, mood)) return;
+  draft = baseDraft(mood, parent, recipient);
+  pendingSpot = null;
+  if (screen !== 'write') navigate('/#yozish');
+  else writer();
+}
+
+function field(name, label, value, placeholder, limit, extra = '') {
+  return `<label class="field"><span>${label}</span>
+    <input name="${name}" value="${h(value)}" placeholder="${h(placeholder)}" maxlength="${limit}" ${extra}></label>`;
+}
+
+function textarea(name, label, value, placeholder, limit, extra = '') {
+  return `<label class="field"><span>${label}</span><textarea name="${name}" rows="3"
+    placeholder="${h(placeholder)}" maxlength="${limit}" ${extra}>${h(value)}</textarea></label>`;
+}
+
+function mediaEditor(target, memory = false) {
+  return `<div class="media-grid">
+    <div class="upload">
+      ${target.photo ? `<img class="upload-preview" src="${h(target.photo)}" alt="Tanlangan surat">` : ''}
+      <label class="upload-label"><span aria-hidden="true">📷</span> ${target.photo ? 'Suratni almashtirish' : `Surat qo‘shish${memory ? ' *' : ''}`}
+        <input type="file" name="photo" accept="image/*" aria-label="Surat tanlash">
+      </label>
+      ${target.photo ? action('clear-media', 'Suratni olib tashlash', 'tiny', 'data-kind="photo"') : ''}
+    </div>
+    <div class="upload">
+      ${target.voice ? `<audio controls preload="metadata" src="${h(target.voice)}"></audio>` : ''}
+      <label class="upload-label"><span aria-hidden="true">🎙️</span> ${target.voice ? 'Ovoz faylini almashtirish' : 'Ovoz faylini qo‘shish'}
+        <input type="file" name="voice" accept="audio/*,.m4a,.ogg,.webm" aria-label="Ovoz faylini tanlash">
+      </label>
+      ${action('record', 'Ovoz yozish', 'tiny', 'id="record-button"')}
+      ${target.voice ? action('clear-media', 'Olib tashlash', 'tiny', 'data-kind="voice"') : ''}
+    </div>
+  </div>`;
+}
+
+function photoSpots(body, edit = false) {
+  if (!body.photo) return '';
+  const spots = (body.hotspots || []).map((spot, index) =>
+    `<button type="button" class="photo-spot" style="--x:${Number(spot.x)}%;--y:${Number(spot.y)}%"
+      data-act="view-spot" data-index="${index}" aria-label="${index + 1}-belgini ochish">${index + 1}</button>`).join('');
+  return `<figure class="photo-frame"><div class="photo-stage ${edit ? 'is-editor' : ''}">
+    <img src="${h(body.photo)}" alt="${edit ? 'Yashirin gaplar qo‘yiladigan surat' : 'Maktubga qo‘shilgan surat'}">
+    ${edit ? '<div class="spot-overlay" data-act="position-spot" aria-hidden="true"></div>' : ''}
+    ${spots}
+  </div>
+  ${edit ? action('center-spot', 'Suratga belgi qo‘shish', 'soft') : ''}
+  <figcaption class="spot-caption" ${edit || !spots ? 'hidden' : ''} aria-live="polite" id="spot-caption">${spots ? 'Raqamlangan belgilarni bosib, yashirin gaplarni och.' : ''}</figcaption>
+  </figure>`;
+}
+
+function hotspotEditor() {
+  return `<div class="hotspot-editor">
+    <p class="caption">Suratdagi istalgan joyni bosib, u yerga gap yashir. 8 tagacha belgi qo‘shish mumkin.</p>
+    ${photoSpots(draft, true)}
+    ${pendingSpot ? `<div class="spot-input">
+      ${field('hotspot', 'Shu yerga qanday gap yashiramiz?', pendingSpot.text, 'Shu kuni juda ko‘p kulganmiz…', 240)}
+      ${action('save-spot', 'Belgini saqlash', 'soft')}${action('cancel-spot', 'Bekor qilish', 'tiny')}
+    </div>` : ''}
+    <ul class="spot-list">${draft.hotspots.map((spot, index) =>
+      `<li><span>${index + 1}. ${h(spot.text)}</span>${action('remove-spot', 'Olib tashlash', 'tiny', `data-index="${index}"`)}</li>`).join('')}</ul>
+  </div>`;
+}
+
+function writer() {
+  const mood = moods[draft.mood];
+  const step = draft.step;
+  let fields;
+  if (step === 0) {
+    fields = `<h1>${mood.to}</h1><p class="lede">Unga odatda qanday murojaat qilsang, xatni ham shunday boshla.</p>
+      ${field('recipient', 'Kimga', draft.recipient, mood.example, 70, 'required autocomplete="off"')}
+      ${field('sender', 'Kimdan (ixtiyoriy)', draft.sender, 'Isming yoki u seni chaqiradigan so‘z', 70, 'autocomplete="off"')}`;
+  } else if (step === 1) {
+    const helps = suggestions[draft.mood] || mood.prompts.map(prompt => prompt[1]);
+    fields = `<h1>Ko‘nglingdagini yoz</h1><p class="lede">O‘zingga yaqin savoldan boshla. Istasang, qolganlarini bo‘sh qoldir.</p>
+      <details class="suggestions" ${draft.answers.some(Boolean) ? '' : 'open'}>
+        <summary>Nimadan boshlashni bilmayapsanmi?</summary>
+        <div>${helps.map((sentence, index) => action('suggest', h(sentence), 'suggestion', `data-index="${index}"`)).join('')}</div>
+      </details>
+      ${mood.prompts.map(([question, sample], index) => textarea(`answer-${index}`, question, draft.answers[index], sample, 1600)).join('')}`;
+  } else if (step === 2) {
+    fields = `<h1>Maktubni bezat</h1><p class="lede">U yoqtirgan rangni tanla. Istasang, birga tushgan suratingni yoki ovozli salomingni qo‘sh.</p>
+      <fieldset class="themes"><legend>Ranglar</legend>
+        ${themeChoices[draft.mood].map(key => `<label class="theme-option">
+          <input type="radio" name="theme" value="${key}" ${draft.theme === key ? 'checked' : ''}>
+          <span class="theme-swatch theme-${key}" style="--swatch:${themes[key].color}">♡</span><span>${themes[key].label}</span>
+        </label>`).join('')}
+      </fieldset>
+      ${mediaEditor(draft, draft.mood === 'memory')}
+      ${draft.mood === 'memory' && draft.photo ? hotspotEditor() : ''}
+      ${field('music', 'Qo‘shiq havolasi (ixtiyoriy)', draft.music, 'YouTube, Spotify yoki boshqa https:// havola', 500, 'type="url" inputmode="url"')}
+      ${draft.mood === 'birthday' ? `<label class="check"><input type="checkbox" name="group" ${draft.group ? 'checked' : ''}>
+        Do‘stlarni ham tilak qo‘shishga taklif qilaman</label>` : ''}`;
+  } else {
+    fields = `<h1>Yuborishdan oldin</h1><p class="lede">Maktub qabul qiluvchiga qanday ko‘rinishini tekshir. Keyin ulashish uchun havola yarat.</p>
+      <div class="preview theme-${draft.theme}">
+        ${parcel(draft.mood === 'birthday' ? 'gift' : 'letter')}
+        <p>${h(draft.recipient)} uchun</p>${action('preview', 'Maktubni sinab ochish', 'soft')}
+      </div>
+      <p class="caption">Havolaga ega odam maktubni ochishi mumkin.</p>`;
+  }
+  render(`<section class="interior compose-view">
+    <div class="interior-top">${action('back', icon('back') + ' Orqaga', 'quiet')}<span class="mood-pill color-${mood.color}">${mood.icon} ${mood.name}</span></div>
+    <ol class="steps" aria-label="Maktub bosqichlari">
+      ${stepNames.map((name, index) => `<li class="${index <= step ? 'done' : ''}" ${index === step ? 'aria-current="step"' : ''}><span></span>${name}</li>`).join('')}
+    </ol>
+    <form class="form-panel" id="writer">
+      ${fields}<p class="error" id="form-error" aria-live="polite"></p>
+      <button class="button primary" type="submit">${step < 3 ? 'Davom etish' : 'Havola yaratish'} ${icon('right')}</button>
+    </form>
+  </section>`);
+}
+
+async function api(path, options = {}) {
+  const headers = {};
+  if (tg?.initData) headers['X-Telegram-Init-Data'] = tg.initData;
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  const response = await fetch(path, {
+    method: options.method || 'GET',
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Ulanishda xato. Yana urinib ko‘ring.');
+  return result;
+}
+
+function links(id, invite = false) {
+  const web = `${session.origin || location.origin}/${invite ? 'i' : 'l'}/${id}`;
+  const telegram = session.bot ? `${session.bot}?startapp=${invite ? 'i' : 'l'}_${id}` : web;
+  return { web, telegram };
+}
+
+function shareButtons(letter, invite = false) {
+  const id = invite ? letter.invite : letter.id;
+  const { web, telegram } = links(id, invite);
+  const text = invite
+    ? `${letter.recipient} uchun birga sovg‘a tayyorlayapmiz. Sen ham tilak qo‘shasanmi? 🎁`
+    : `${moods[letter.mood].intro} 💌`;
+  const share = `https://t.me/share/url?url=${encodeURIComponent(telegram)}&text=${encodeURIComponent(text)}`;
+  return `<div class="share-buttons">
+    ${action('telegram', 'Telegramda ulashish ' + icon('arrow'), 'primary', `data-url="${h(share)}"`)}
+    ${action('copy', 'Havolani nusxalash', 'soft', `data-url="${h(web)}"`)}
+    ${action('native-share', 'Boshqa ilovaga yuborish', 'quiet', `data-url="${h(web)}" data-message="${h(text)}"`)}
+  </div>`;
+}
+
+function success(letter) {
+  render(`<section class="interior success-view">
+    <div class="form-panel">
+      <span class="success-icon" aria-hidden="true">✓</span>
+      <h1>Maktubing yuborishga tayyor</h1>
+      <p class="lede">${h(letter.recipient)} uchun yozgan maktubingni shu havola orqali ulash.</p>
+      ${shareButtons(letter)}
+      <div class="panel-links"><a data-open href="/l/${letter.id}">Maktubni ochish ${icon('arrow')}</a>
+        <a href="/#maktublarim" data-nav="library">Maktublarim</a></div>
+    </div>
+    ${letter.invite ? `<div class="form-panel invite-panel"><h2>Do‘stlardan tilak yig‘ish</h2>
+      <p>Do‘stlarga shu taklif havolasini yubor. Ularning tilaklari bitta sovg‘ada yig‘iladi.</p>
+      ${shareButtons(letter, true)}</div>` : ''}
+  </section>`);
+}
+
+function letterIntro(letter, mode) {
+  const mood = moods[letter.mood];
+  const title = letter.mood === 'birthday' ? 'Bugun sening kuning!' : `${h(letter.recipient)} uchun maktub`;
+  const button = letter.mood === 'birthday' ? 'Sovg‘ani ochish' : 'Maktubni ochish';
+  render(`<section class="letter-intro theme-${letter.theme}">
+    <div class="interior-top">${action('back', icon('back') + (mode === 'preview' ? ' Tahrirlash' : ' Orqaga'), 'quiet')}
+      ${mode === 'demo' ? '<span class="mood-pill">Namuna</span>' : ''}</div>
+    <div class="letter-intro-copy">
+      <h1>${title}</h1>
+      <p>${mood.intro}</p>
+      ${action('open-letter', parcel(letter.mood === 'birthday' ? 'gift' : 'letter'), 'art-button', `aria-label="${button}"`)}
+      ${action('open-letter', button + icon('right'))}
+      ${letter.sender ? `<p class="from">Kimdan · ${h(letter.sender)}</p>` : ''}
+    </div>
+  </section>`, 'letter-shell');
+}
+
+function attachments(body, memory = false) {
+  return `<div class="attachments">
+    ${body.photo ? (memory ? photoSpots(body) : `<figure class="photo-frame"><img src="${h(body.photo)}" alt="Maktubga qo‘shilgan surat"></figure>`) : ''}
+    ${body.voice ? `<div class="audio-note"><span aria-hidden="true">🎙️</span><div><p>Ovozli xabar</p><audio controls preload="metadata" src="${h(body.voice)}"></audio></div></div>` : ''}
+    ${body.music ? `<a class="button soft music-link" href="${h(body.music)}" target="_blank" rel="noopener noreferrer">♫ &nbsp; Qo‘shiqni tinglash ${icon('arrow')}</a>` : ''}
+  </div>`;
+}
+
+function readLetter(first = false) {
+  const { letter, mode } = visibleLetter;
+  const mood = moods[letter.mood];
+  const memory = letter.mood === 'memory';
+  const sequential = ['love', 'birthday'].includes(letter.mood);
+  const notes = letter.answers.map((value, index) => ({ value, label: mood.prompts[index]?.[2] })).filter(note => note.value);
+  const gifts = letter.entries || [];
+  const giftMedia = letter.mood === 'birthday' ? [
+    { label: 'Esdalik surati', photo: letter.photo },
+    { voice: letter.voice },
+    { music: letter.music }
+  ].filter(item => item.photo || item.voice || item.music) : [];
+  const giftStart = notes.length + giftMedia.length;
+  const total = giftStart + gifts.length;
+  const canAdvance = sequential && revealIndex < total;
+  const shownNotes = sequential ? notes.slice(0, revealIndex) : notes;
+  const shownMedia = giftMedia.slice(0, Math.max(0, revealIndex - notes.length));
+  const shownGifts = gifts.slice(0, Math.max(0, revealIndex - giftStart));
+  render(`<section class="letter-reader theme-${letter.theme}">
+    <div class="interior-top">${action('back', icon('back') + (mode === 'preview' ? ' Tahrirlash' : ' Orqaga'), 'quiet')}
+      <span class="mood-pill color-${mood.color}">${mood.icon} ${mood.name}</span></div>
+    <article class="letter-sheet ${first ? 'enter' : ''}">
+      <div class="sheet-ornament" aria-hidden="true">✧</div>
+      <h1>${h(letter.recipient)}${sequential ? ' uchun' : ''}</h1>
+      <div class="letter-text ${sequential ? 'sequential' : ''}" id="letter-sections">
+        ${shownNotes.map(({ value, label }, index) => `<div class="note ${index === revealIndex - 1 ? 'note-new' : ''}">
+          ${label ? `<h2>${h(label)}</h2>` : ''}<p>${h(value)}</p></div>`).join('')}
+        ${shownMedia.map((entry, index) => `<div class="note ${index + notes.length === revealIndex - 1 ? 'note-new' : ''}">
+          ${entry.label ? `<h2>${entry.label}</h2>` : ''}${attachments(entry)}</div>`).join('')}
+        ${shownGifts.map((entry, index) => `<div class="note ${index + giftStart === revealIndex - 1 ? 'note-new' : ''}">
+          <h2>${h(entry.sender)}dan tilak</h2>${entry.message ? `<p>${h(entry.message)}</p>` : ''}${attachments(entry)}</div>`).join('')}
+      </div>
+      ${letter.mood !== 'birthday' ? attachments(letter, memory) : ''}
+      ${canAdvance ? `<div class="advance">
+        ${action('reveal-next', (letter.mood === 'birthday' ? 'Sovg‘aning keyingi qismi' : 'Keyingi sahifa') + icon('right'), 'soft')}
+        <span>${revealIndex} / ${total}</span></div>` : ''}
+      ${letter.sender ? `<p class="signature">Mehr bilan,<br><em>${h(letter.sender)}</em></p>` : ''}
+    </article>
+    <div class="reader-actions">
+    ${mode === 'demo' ? action('pick', 'O‘z maktubimni yozaman ' + icon('right')) : ''}
+    ${mode === 'preview' ? action('back', 'Muharrirga qaytish', 'soft') : ''}
+    ${mode === 'shared' && !letter.isOwner
+      ? `${action('reply', mood.reply + icon('right'))}
+        ${letter.mood === 'apology' ? action('pause', 'Menga vaqt kerak', 'soft') : ''}
+        ${action('home', 'Yangi maktub yozish', 'quiet')}`
+      : ''}
+    ${mode === 'shared' && letter.isOwner ? `<div class="share-panel"><h2>Maktubni ulashish</h2>${shareButtons(letter)}
+      ${letter.invite ? `<h2>Do‘stlarga taklif yuborish</h2>${shareButtons(letter, true)}` : ''}</div>` : ''}
+    </div>
+  </section>`, 'letter-shell');
+}
+
+function openAnimation(button) {
+  const letter = visibleLetter;
+  if (!letter || button.disabled) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stage = root.querySelector('.letter-intro-copy');
+  stage.querySelector('.art').classList.add('is-open');
+  stage.querySelectorAll('button').forEach(control => { control.disabled = true; });
+  stage.classList.add('opening');
+  if (inTelegram) tg.HapticFeedback?.impactOccurred?.('light');
+  setTimeout(() => {
+    if (visibleLetter !== letter || !stage.isConnected) return;
+    revealIndex = 1;
+    readLetter(true);
+    focusMain();
+  }, reduce ? 0 : 650);
+}
+
+function loading(message = 'Maktub ochilyapti…') {
+  render(`<section class="interior status-view" aria-live="polite"><span class="loading-mark" aria-hidden="true">♡</span><p>${message}</p></section>`);
+}
+
+function trouble(message) {
+  render(`<section class="interior status-view"><span class="loading-mark" aria-hidden="true">♡</span>
+    <h1>Bir oz kutib qoldik</h1><p>${h(message)}</p>${action('retry', 'Qayta urinish')}${action('home', 'Bosh sahifa', 'quiet')}</section>`);
+}
+
+function library(rows) {
+  const format = new Intl.DateTimeFormat('uz-Latn', { day: 'numeric', month: 'long', year: 'numeric' });
+  const cards = rows.map(row => `<li class="saved-item">
+    <div class="saved-head"><span class="mood-icon color-${moods[row.mood].color}" aria-hidden="true">${moods[row.mood].icon}</span>
+      <div><h2><a href="/l/${row.id}" data-open>${h(row.recipient)} uchun ${icon('arrow')}</a></h2>
+        <p>${moods[row.mood].name} · ${format.format(row.created)}</p></div>
+      ${action('delete', 'O‘chirish', 'tiny', `data-id="${row.id}"`)}
+    </div>
+    ${row.guests ? `<p class="caption">${row.guests} ta qo‘shilgan tilak</p>` : ''}
+    ${row.pauses ? `<p class="caption">«Menga vaqt kerak» · ${row.pauses}</p>` : ''}
+    ${row.replies.length ? `<div class="replies"><h3>Kelgan javoblar</h3>${row.replies.map(reply =>
+      `<a href="/l/${reply.id}" data-open>${reply.sender ? h(reply.sender) + 'dan javob' : 'Kelgan maktub'} ${icon('arrow')}</a>`).join('')}</div>` : ''}
+  </li>`).join('');
+  render(`<section class="interior library-view"><div class="interior-top">${action('home', icon('back') + ' Bosh sahifa', 'quiet')}</div>
+    <h1>Maktublarim</h1><p class="lede">Yozgan maktublaring, kelgan javoblar va qo‘shilgan tilaklar shu yerda.</p>
+    ${rows.length ? `<ul class="saved-list">${cards}</ul>` : `<div class="form-panel empty"><span aria-hidden="true">♡</span><p>Hali maktub yozilmagan.</p>${action('pick', 'Birinchi maktubimni yozaman')}</div>`}
+  </section>`);
+}
+
+function inviteView(complete = false) {
+  if (complete) {
+    render(`<section class="interior status-view"><span class="success-icon" aria-hidden="true">✓</span>
+      <h1>Tilaging sovg‘aga qo‘shildi</h1><p>${h(activeInvite.recipient)} uni sovg‘ani ochganda ko‘radi.</p>
+      ${action('pick', 'O‘z maktubimni yozaman ' + icon('right'))}
+    </section>`);
+    return;
+  }
+  render(`<section class="interior"><div class="interior-top">${action('back', icon('back') + ' Orqaga', 'quiet')}</div>
+    <form class="form-panel" id="guest">
+      <span class="mood-pill color-peach">🎁 Birgalikdagi sovg‘a</span>
+      <h1>${h(activeInvite.recipient)} uchun bir tilak</h1>
+      <p class="lede">Bitta samimiy gap, surat yoki ovozing bilan sovg‘aning bir qismini tayyorla.</p>
+      ${field('sender', 'Isming', guestDraft.sender, 'U seni qanday taniydi?', 70, 'required')}
+      ${textarea('message', 'Tilaging', guestDraft.message, 'Bugun senga…', 900)}
+      ${mediaEditor(guestDraft)}
+      <p class="error" id="form-error" aria-live="polite"></p>
+      <button type="submit" class="button primary">Tilakni qo‘shish ${icon('right')}</button>
+    </form>
+  </section>`);
+}
+
+async function currentRoute() {
+  const ticket = ++rendering;
+  stopRecording(true);
+  visibleLetter = null;
+  const parts = location.pathname.split('/');
+  const id = parts[2];
+  const hash = location.hash;
+
+  if (location.pathname === '/' && hash === '#maktublarim') {
+    screen = 'library';
+    loading('Maktublaring yuklanyapti…');
+    try {
+      const rows = await api('/api/letters');
+      if (ticket === rendering) library(rows);
+    } catch (error) {
+      if (ticket === rendering) trouble(error.message);
+    }
+  } else if (location.pathname === '/' && hash === '#yozish' && draft) {
+    screen = 'write';
+    writer();
+  } else if (location.pathname === '/' && hash === '#namuna') {
+    screen = 'demo';
+    visibleLetter = { letter: mockLetter, mode: 'demo' };
+    letterIntro(mockLetter, 'demo');
+  } else if (idPattern.test(id || '') && (parts[1] === 'l' || parts[1] === 'i')) {
+    screen = parts[1] === 'l' ? 'letter' : 'invite';
+    loading();
+    try {
+      if (screen === 'letter') {
+        const letter = await api(`/api/letters/${id}`);
+        if (ticket === rendering) {
+          visibleLetter = { letter, mode: 'shared' };
+          letterIntro(letter, 'shared');
+        }
+      } else {
+        const info = await api(`/api/invites/${id}`);
+        if (ticket === rendering) {
+          activeInvite = { id, ...info };
+          guestDraft = { sender: '', message: '', photo: '', voice: '' };
+          inviteView();
+        }
+      }
+    } catch (error) {
+      if (ticket === rendering) trouble(error.message);
+    }
+  } else {
+    screen = 'home';
+    home();
+  }
+}
+
+function navigate(url, replace = false) {
+  if (location.pathname + location.hash !== url) {
+    if (replace) history.replaceState(null, '', url);
+    else history.pushState(null, '', url);
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  currentRoute().then(focusMain);
+}
+
+function back() {
+  if (screen === 'write' && draft.step > 0) {
+    if (pendingSpot) pendingSpot = null;
+    draft.step--;
+    writer();
+    window.scrollTo(0, 0);
+    focusMain();
+  } else if (screen === 'preview') {
+    visibleLetter = null;
+    screen = 'write';
+    writer();
+    window.scrollTo(0, 0);
+    focusMain();
+  } else if (screen === 'letter' || screen === 'invite') {
+    navigate(returnFromRead);
+  } else {
+    navigate('/');
+  }
+}
+
+function pickMood() {
+  if (screen !== 'home') navigate('/');
+  requestAnimationFrame(() => {
+    const element = document.getElementById('moods');
+    element?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    element?.querySelector('button')?.focus({ preventScroll: true });
+  });
+}
+
+function setError(message = '') {
+  const element = document.querySelector('#form-error');
+  if (element) element.textContent = message;
+  else if (message) announce(message);
+}
+
+function getTarget() {
+  return screen === 'invite' ? guestDraft : draft;
+}
+
+function rerenderEditor() {
+  if (screen === 'write') writer();
+  if (screen === 'invite') inviteView();
+}
+
+function dataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Faylni o‘qib bo‘lmadi.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function preparePhoto(file) {
+  if (file.size > 24 * 1024 * 1024) throw new Error('24 MB dan kichik surat tanla.');
+  const source = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const drawing = canvas.getContext('2d', { alpha: false });
+    drawing.fillStyle = '#fcf7ef';
+    drawing.fillRect(0, 0, canvas.width, canvas.height);
+    drawing.drawImage(image, 0, 0, canvas.width, canvas.height);
+    let result = canvas.toDataURL('image/jpeg', 0.88);
+    if (result.length > 4 * 1024 * 1024) result = canvas.toDataURL('image/jpeg', 0.66);
+    if (result === 'data:,' || result.length > 4 * 1024 * 1024) throw new Error('Kichikroq surat tanla.');
+    return result;
+  } catch {
+    throw new Error('Surat ochilmadi. JPG, PNG yoki WebP surat bilan urinib ko‘r.');
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+}
+
+function prepareVoice(file) {
+  if (file.size > 8 * 1024 * 1024) throw new Error('8 MB dan kichik ovoz faylini tanla.');
+  const aliases = {
+    'video/mp4': 'audio/mp4', 'audio/x-m4a': 'audio/mp4', 'audio/m4a': 'audio/mp4',
+    'video/webm': 'audio/webm', 'audio/x-wav': 'audio/wav', 'audio/mp3': 'audio/mpeg', 'application/ogg': 'audio/ogg'
+  };
+  const ext = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', webm: 'audio/webm' };
+  const type = file.type?.split(';')[0];
+  const mime = aliases[type] || (type && type !== 'application/octet-stream' ? type : ext[file.name?.split('.').at(-1)?.toLowerCase()]);
+  if (!['audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg', 'audio/webm'].includes(mime)) {
+    throw new Error('MP3, M4A, WAV, OGG yoki WebM formatidagi ovoz faylini tanla.');
+  }
+  return dataUrl(new Blob([file], { type: mime }));
+}
+
+let preparingMedia = false;
+async function handleFile(input) {
+  const file = input.files[0];
+  if (!file || preparingMedia || busy || recorder) return;
+  const kind = input.name;
+  const context = screen;
+  const target = getTarget();
+  preparingMedia = true;
+  try {
+    const value = await (kind === 'photo' ? preparePhoto(file) : prepareVoice(file));
+    if (context !== screen || target !== getTarget()) return;
+    if (kind === 'photo' && target.hotspots) {
+      target.hotspots = [];
+      pendingSpot = null;
+    }
+    target[kind] = value;
+    rerenderEditor();
+  } catch (error) {
+    if (context === screen) setError(error.message);
+  } finally {
+    preparingMedia = false;
+  }
+}
+
+function stopRecording(discard = false) {
+  if (!recorder) return;
+  const active = recorder;
+  active.discard = discard;
+  clearTimeout(active.timer);
+  if (active.instance.state !== 'inactive') active.instance.stop();
+  active.stream.getTracks().forEach(track => track.stop());
+  if (discard) recorder = null;
+}
+
+async function record(button) {
+  if (recorder) {
+    stopRecording();
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    setError('Bu qurilmada shu yerning o‘zida yozib bo‘lmaydi. Ovoz faylini qo‘shish mumkin.');
+    return;
+  }
+  const context = screen;
+  const target = getTarget();
+  let stream;
+  button.disabled = true;
+  setError();
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (context !== screen || target !== getTarget() || !button.isConnected) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    const mimeType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(type => MediaRecorder.isTypeSupported(type));
+    const instance = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    const chunks = [];
+    const active = { instance, stream };
+    recorder = active;
+    instance.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    instance.onstop = async () => {
+      try {
+        if (active.discard || !chunks.length) return;
+        const blob = new Blob(chunks, { type: instance.mimeType || chunks[0].type });
+        const voice = await prepareVoice(blob);
+        if (context === screen && target === getTarget() && !active.discard) {
+          target.voice = voice;
+          rerenderEditor();
+        }
+      } catch (error) {
+        if (context === screen && !active.discard) setError(error.message);
+      } finally {
+        if (recorder === active) recorder = null;
+        if (button.isConnected) button.textContent = 'Ovoz yozish';
+      }
+    };
+    instance.onerror = () => {
+      stopRecording(true);
+      if (button.isConnected) button.textContent = 'Ovoz yozish';
+      setError('Ovoz yozilmadi. Ovoz faylini qo‘shib ko‘r.');
+    };
+    instance.start();
+    active.timer = setTimeout(() => stopRecording(), 120_000);
+    button.textContent = '● Yozilyapti · To‘xtatish';
+  } catch {
+    stream?.getTracks().forEach(track => track.stop());
+    recorder = null;
+    if (context === screen) setError('Mikrofonga ruxsat berilmagan yoki u band. Ovoz faylini qo‘shish mumkin.');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function copy(link) {
+  try {
+    await navigator.clipboard.writeText(link);
+    announce('Havola nusxalandi.', true);
+  } catch {
+    const dialog = document.createElement('dialog');
+    dialog.innerHTML = `<h2>Havolani nusxalash</h2><input readonly aria-label="Maktub havolasi" value="${h(link)}"><form method="dialog"><button class="button primary">Yopish</button></form>`;
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    dialog.showModal();
+    dialog.querySelector('input').select();
+  }
+}
+
+function confirmDelete(id) {
+  const dialog = document.createElement('dialog');
+  dialog.innerHTML = `<h2>Maktub o‘chirilsinmi?</h2><p>Bu maktubning havolasi ishlamay qoladi va biriktirilgan fayllar o‘chadi.</p>
+    <form method="dialog"><button class="button soft" value="cancel" autofocus>Bekor qilish</button>
+    <button class="button primary" value="delete">O‘chirish</button></form>`;
+  document.body.append(dialog);
+  dialog.addEventListener('close', async () => {
+    const confirmed = dialog.returnValue === 'delete';
+    dialog.remove();
+    if (!confirmed) return;
+    try {
+      await api(`/api/letters/${id}`, { method: 'DELETE' });
+      if (screen === 'library') await currentRoute();
+      announce('Maktub o‘chirildi.');
+    } catch (error) {
+      announce(error.message);
+    }
+  }, { once: true });
+  dialog.showModal();
+}
+
+function suggest(index) {
+  const mood = moods[draft.mood];
+  const promptList = suggestions[draft.mood] || mood.prompts.map(item => item[1]);
+  const firstEmpty = mood.prompts.findIndex((_, index) => !draft.answers[index]?.trim());
+  if (firstEmpty === -1) return announce('Savollarning hammasiga yozib bo‘lding.');
+  const target = !draft.answers[index]?.trim() && index < mood.prompts.length ? index : firstEmpty;
+  const editor = document.querySelector(`[name="answer-${target}"]`);
+  draft.answers[target] = editor.value = promptList[index];
+  editor.focus();
+  editor.setSelectionRange(editor.value.length, editor.value.length);
+}
+
+function chooseSpot(x, y) {
+  if (draft.hotspots.length >= 8) return announce('Bitta suratga 8 tagacha belgi qo‘shish mumkin.');
+  if (pendingSpot?.text.trim()) return announce('Avval yozayotgan belgini saqla yoki bekor qil.');
+  pendingSpot = { x, y, text: '' };
+  writer();
+  document.querySelector('[name="hotspot"]')?.focus();
+}
+
+function handleInput(event) {
+  const element = event.target;
+  const { name, value } = element;
+  if (!name || element.type === 'file') return;
+  const target = getTarget();
+  if (!target || !['write', 'invite'].includes(screen)) return;
+  if (name.startsWith('answer-')) draft.answers[Number(name.slice(7))] = value;
+  else if (name === 'group') draft.group = element.checked;
+  else if (name === 'hotspot' && pendingSpot) pendingSpot.text = value;
+  else if (['recipient', 'sender', 'theme', 'music', 'message'].includes(name)) target[name] = value;
+  setError();
+}
+
+root.addEventListener('input', handleInput);
+root.addEventListener('change', event => {
+  if (event.target.type === 'file') void handleFile(event.target);
+  else handleInput(event);
+});
+
+root.addEventListener('click', async event => {
+  const control = event.target.closest('[data-act], [data-nav], [data-open]');
+  if (!control) return;
+  event.preventDefault();
+  if (busy) return;
+  if (control.hasAttribute('data-open')) {
+    returnFromRead = (screen === 'library' ? '/#maktublarim' : '/');
+    navigate(control.getAttribute('href'));
+    return;
+  }
+  const { act, nav, mood, index, url, kind, id, message } = control.dataset;
+  switch (act || nav) {
+    case 'home': navigate('/'); break;
+    case 'library': navigate('/#maktublarim'); break;
+    case 'pick': pickMood(); break;
+    case 'back': back(); break;
+    case 'compose': compose(mood); break;
+    case 'demo': navigate('/#namuna'); break;
+    case 'retry':
+      if (!session) await boot();
+      else await currentRoute();
+      break;
+    case 'suggest': suggest(Number(index)); break;
+    case 'open-letter': openAnimation(control); break;
+    case 'reveal-next': {
+      revealIndex++;
+      readLetter();
+      const note = root.querySelector('.note-new');
+      note?.setAttribute('tabindex', '-1');
+      note?.focus({ preventScroll: true });
+      note?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      break;
+    }
+    case 'preview': {
+      const preview = { ...draft, entries: [] };
+      screen = 'preview';
+      visibleLetter = { letter: preview, mode: 'preview' };
+      letterIntro(preview, 'preview');
+      window.scrollTo(0, 0);
+      focusMain();
+      break;
+    }
+    case 'position-spot': {
+      const rect = control.getBoundingClientRect();
+      chooseSpot(Math.round(1000 * (event.clientX - rect.left) / rect.width) / 10, Math.round(1000 * (event.clientY - rect.top) / rect.height) / 10);
+      break;
+    }
+    case 'center-spot': chooseSpot(50 + draft.hotspots.length * 3, 50 + draft.hotspots.length * 3); break;
+    case 'save-spot':
+      if (!pendingSpot?.text.trim()) return setError('Belgiga qisqa gap yoz.');
+      draft.hotspots.push(pendingSpot);
+      pendingSpot = null;
+      writer();
+      break;
+    case 'cancel-spot': pendingSpot = null; writer(); break;
+    case 'remove-spot': draft.hotspots.splice(Number(index), 1); writer(); break;
+    case 'view-spot': {
+      const spot = (screen === 'write' ? draft : visibleLetter?.letter)?.hotspots[Number(index)];
+      if (!spot) return;
+      if (screen === 'write') announce(spot.text);
+      else {
+        const caption = document.getElementById('spot-caption');
+        caption.textContent = spot.text;
+      }
+      break;
+    }
+    case 'record': if (!preparingMedia) await record(control); break;
+    case 'clear-media':
+      if (recorder || preparingMedia) return;
+      getTarget()[kind] = '';
+      if (kind === 'photo' && screen === 'write') {
+        draft.hotspots = [];
+        pendingSpot = null;
+      }
+      rerenderEditor();
+      break;
+    case 'telegram':
+      if (inTelegram && tg.openTelegramLink) tg.openTelegramLink(url);
+      else window.open(url, '_blank', 'noopener,noreferrer');
+      break;
+    case 'copy': await copy(url); break;
+    case 'native-share':
+      if (!navigator.share) await copy(url);
+      else {
+        try { await navigator.share({ title: brand.name, text: message, url }); }
+        catch (error) { if (error.name !== 'AbortError') await copy(url); }
+      }
+      break;
+    case 'reply':
+      compose('secret', visibleLetter.letter.id, visibleLetter.letter.sender);
+      break;
+    case 'pause':
+      try {
+        await api(`/api/letters/${visibleLetter.letter.id}/pause`, { method: 'POST' });
+        announce('Maktub egasiga «Menga vaqt kerak» degan javob qoldirildi.', true);
+        control.disabled = true;
+      } catch (error) { announce(error.message); }
+      break;
+    case 'delete': confirmDelete(id); break;
+  }
+});
+
+root.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy) return;
+  if (preparingMedia) return setError('Fayl tayyor bo‘lishini bir oz kut.');
+  if (recorder) return setError('Davom etishdan oldin ovoz yozishni to‘xtat.');
+  setError();
+  const form = event.target;
+  const button = form.querySelector('[type="submit"]');
+
+  if (form.id === 'writer') {
+    if (draft.step === 0 && !draft.recipient.trim()) return setError('Xat kimga atalganini yoz.');
+    if (draft.step === 1 && draft.mood !== 'memory' && !draft.answers.some(value => value?.trim())) {
+      return setError('Kamida bitta savolga javob yoz. Bir jumla ham yetadi.');
+    }
+    if (draft.step === 2) {
+      if (draft.music.trim() && !draft.music.trim().startsWith('https://')) return setError('Qo‘shiq havolasi https:// bilan boshlanishi kerak.');
+      if (draft.mood === 'memory' && !(draft.photo && draft.hotspots.length)) return setError('Surat tanla va unga kamida bitta gap yashir.');
+      if (pendingSpot) return setError('Avval ochiq belgini saqla yoki bekor qil.');
+    }
+    if (draft.step < 3) {
+      draft.step++;
+      writer();
+      window.scrollTo(0, 0);
+      focusMain();
+      return;
+    }
+  }
+
+  if (form.id === 'guest' && !guestDraft.message.trim() && !guestDraft.photo && !guestDraft.voice) {
+    return setError('Bir gap yoz yoki surat yoxud ovoz qo‘sh.');
+  }
+
+  busy = true;
+  button.disabled = true;
+  try {
+    if (form.id === 'writer') {
+      const result = await api('/api/letters', { method: 'POST', body: draft });
+      const letter = { ...result, mood: draft.mood, recipient: draft.recipient };
+      draft = null;
+      screen = 'success';
+      history.replaceState(null, '', '/#tayyor');
+      window.scrollTo(0, 0);
+      success(letter);
+      announce('Maktub havolasi tayyor.', true);
+    } else if (form.id === 'guest') {
+      await api(`/api/invites/${activeInvite.id}`, { method: 'POST', body: guestDraft });
+      guestDraft = null;
+      screen = 'contributed';
+      inviteView(true);
+      announce('Tilak qo‘shildi.', true);
+    }
+    focusMain();
+  } catch (error) {
+    setError(error.message);
+  } finally {
+    busy = false;
+    button.disabled = false;
+  }
+});
+
+async function boot() {
+  try {
+    if (inTelegram && !telegramReady) {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor?.('#fcf7ef');
+      tg.setBackgroundColor?.('#fcf7ef');
+      tg.BackButton?.onClick?.(back);
+      telegramReady = true;
+    }
+    const start = tg?.initDataUnsafe?.start_param ||
+      new URLSearchParams(location.search).get('tgWebAppStartParam');
+    if (location.pathname === '/' && /^[li]_[\w-]{24}$/.test(start || '')) {
+      history.replaceState(null, '', `/${start[0]}/${start.slice(2)}`);
+    }
+    loading('Ilova tayyorlanyapti…');
+    session = await api('/api/session');
+    await currentRoute();
+  } catch (error) {
+    trouble(error.message || 'Serverga ulanib bo‘lmadi.');
+  }
+}
+
+window.addEventListener('popstate', () => currentRoute());
+void boot();
