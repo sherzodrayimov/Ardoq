@@ -2,7 +2,11 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const source = new URL('ardoq/public/', root);
-const assetNames = ['app.mjs', 'content.mjs', 'style.css', 'icon.png', 'namuna-esdalik.jpg'];
+const assetNames = [
+  'app.mjs', 'content.mjs', 'style.css', 'icon.png', 'namuna-esdalik.jpg',
+  'chat-stats.mjs', 'chat-archive.mjs', 'chat-archive-worker.mjs',
+  'vendor/unzip.mjs', 'vendor/fflate-LICENSE.txt'
+];
 const target = process.argv[2] || 'all';
 if (!['all', 'telegram', 'cloudflare'].includes(target)) throw new Error('Use all, telegram or cloudflare.');
 
@@ -13,7 +17,7 @@ if (username && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(username)) throw new Error(
 
 async function build(platform, html, files) {
   const dest = new URL(`deploy/${platform}/site/`, root);
-  await mkdir(dest, { recursive: true });
+  await mkdir(new URL('vendor/', dest), { recursive: true });
   await Promise.all(files.map(file => copyFile(new URL(file, source), new URL(file, dest))));
   await writeFile(new URL('index.html', dest), html);
 }

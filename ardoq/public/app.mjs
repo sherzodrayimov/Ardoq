@@ -35,6 +35,7 @@ let telegramReady = false;
 let telegramClient;
 let adminStats;
 let adminRange = 7;
+let releaseChatStats;
 
 function escape(value = '') {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -145,7 +146,12 @@ function home() {
     </div>
     <div id="mood-track" class="mood-track" role="region" aria-label="Maktub mavzulari" tabindex="0" aria-describedby="mood-hint">${cards}</div>
     <div class="swipe-guide" aria-hidden="true"><span>Yon tomonga sur</span><span class="swipe-meter"><span id="swipe-progress"></span></span><span>${Object.keys(moods).length} mavzu</span></div>
-  </section>`, 'home-shell');
+  </section>
+  <a class="chat-entry" data-nav="chat-stats" href="${pageUrl('/#suhbat')}">
+    <span class="chat-entry-icon" aria-hidden="true">◌</span>
+    <span><strong>Suhbat izlari</strong><span>Telegram arxividan yozishmalaring statistikasini ko‘r.</span></span>
+    ${icon('right')}
+  </a>`, 'home-shell');
   enableMouseDrag(document.getElementById('mood-track'));
 }
 
@@ -525,6 +531,8 @@ function inviteView(complete = false) {
 
 async function currentRoute() {
   const ticket = ++rendering;
+  releaseChatStats?.();
+  releaseChatStats = null;
   stopRecording(true);
   visibleLetter = null;
   const hash = location.hash;
@@ -532,7 +540,19 @@ async function currentRoute() {
   const path = hashRoutes ? (hash.startsWith('#/') ? hash.slice(1) : '/') : location.pathname;
   const [, kind, id] = path.split('/');
 
-  if (telegramMode && path === '/' && hash === '#kundalik') {
+  if (path === '/' && hash === '#suhbat') {
+    screen = 'chat-stats';
+    loading('Suhbat izlari ochilyapti…');
+    try {
+      const view = await import('./chat-stats.mjs');
+      if (ticket === rendering) {
+        render(view.chatStatsMarkup());
+        releaseChatStats = view.bindChatStats(root, h);
+      }
+    } catch {
+      if (ticket === rendering) trouble('Suhbat izlari yuklanmadi. Yana urinib ko‘r.');
+    }
+  } else if (telegramMode && path === '/' && hash === '#kundalik') {
     if (!session?.admin) {
       screen = 'home';
       navigate('/', true);
@@ -879,7 +899,7 @@ function handleInput(event) {
 
 root.addEventListener('input', handleInput);
 root.addEventListener('change', event => {
-  if (event.target.type === 'file') void handleFile(event.target);
+  if (event.target.type === 'file' && ['write', 'invite'].includes(screen)) void handleFile(event.target);
   else handleInput(event);
 });
 
@@ -897,6 +917,7 @@ root.addEventListener('click', async event => {
   switch (act || nav) {
     case 'home': navigate('/'); break;
     case 'library': navigate('/#maktublarim'); break;
+    case 'chat-stats': navigate('/#suhbat'); break;
     case 'admin': if (session?.admin) navigate('/#kundalik'); break;
     case 'admin-refresh': if (session?.admin) await currentRoute(); break;
     case 'admin-range':

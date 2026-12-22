@@ -18,6 +18,11 @@ const files = {
   '/style.css': 'text/css; charset=utf-8',
   '/app.mjs': 'text/javascript; charset=utf-8',
   '/content.mjs': 'text/javascript; charset=utf-8',
+  '/chat-stats.mjs': 'text/javascript; charset=utf-8',
+  '/chat-archive.mjs': 'text/javascript; charset=utf-8',
+  '/chat-archive-worker.mjs': 'text/javascript; charset=utf-8',
+  '/vendor/unzip.mjs': 'text/javascript; charset=utf-8',
+  '/vendor/fflate-LICENSE.txt': 'text/plain; charset=utf-8',
   '/icon.png': 'image/png',
   '/namuna-esdalik.jpg': 'image/jpeg'
 };
