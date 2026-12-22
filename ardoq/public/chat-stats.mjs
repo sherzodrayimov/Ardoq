@@ -8,120 +8,153 @@ const clock = hour => `${String(hour).padStart(2, '0')}:00`;
 const isoDate = stamp => new Date(stamp + 18_000_000).toISOString().slice(0, 10);
 const dateLabel = iso => {
   const [year, m, day] = iso.split('-').map(Number);
-  return `${day}-${month[m - 1]}, ${year}`;
+  return `${year}-yil ${day}-${month[m - 1]}`;
 };
 
 export function chatStatsMarkup() {
   return `<section class="interior chat-stats">
     <div class="interior-top"><button class="button quiet" type="button" data-act="home">← Bosh sahifa</button></div>
     <header class="chat-cover">
-      <div>
+      <div class="chat-cover-copy">
         <h1>Suhbatnoma</h1>
-        <p>Ilk «salom»dan eng sergap kunlargacha. Yozishmalaringdagi raqamlarni bir joyda ko‘r.</p>
+        <p>Ilk salom qachon yozilgan? Suhbat qaysi kunlari qizigan? Telegram arxividan yozishmalaring tarixini ko‘r.</p>
       </div>
-      <div class="chat-decoration" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="chat-decoration" aria-hidden="true">
+        <span class="chat-orbit"></span><span class="chat-shine">✦</span>
+        <span class="chat-bubble chat-bubble-a"><i></i><i></i><i></i></span>
+        <span class="chat-bubble chat-bubble-b"><i></i><i></i></span>
+      </div>
     </header>
     <div class="chat-upload" id="chat-drop">
-      <label class="button primary" for="chat-file">Arxivni tanlash</label>
-      <input class="visually-hidden" type="file" id="chat-file" name="archive" accept=".json,.zip,application/json,application/zip">
-      <button class="button quiet" type="button" id="chat-demo">Namunaviy hisobot</button>
-      <p><code>result.json</code> yoki ichida shu fayl bor ZIP · 25 MB gacha</p>
-      <p class="chat-privacy">Fayl qurilmangda tahlil qilinadi. Serverga yuborilmaydi.</p>
+      <div class="chat-import-symbol" aria-hidden="true">↓</div>
+      <div class="chat-upload-copy">
+        <h2>Telegram arxivini och</h2>
+        <p><code>result.json</code> fayli yoki shu fayl joylangan ZIP arxivi (25 MB gacha)</p>
+      </div>
+      <div class="chat-upload-actions">
+        <label class="button primary" for="chat-file">Faylni tanlash</label>
+        <input class="visually-hidden" type="file" id="chat-file" name="archive" accept=".json,.zip,application/json,application/zip">
+        <button class="button quiet" type="button" id="chat-demo">Namunaviy hisobot</button>
+      </div>
+      <p class="chat-privacy">Hisob-kitob qurilmangda bajariladi. Fayl serverga yuborilmaydi.</p>
     </div>
-    <details class="chat-export"><summary>Arxivni qayerdan olaman?</summary>
-      <p>Telegram Desktop’da suhbatni och. <strong>⋯ → Export chat history</strong> bo‘limida formatni <strong>JSON</strong> qil, surat va audio bandlarini olib tashla va eksport qil. Hosil bo‘lgan <code>result.json</code> faylini shu yerda tanla.</p>
+    <details class="chat-export"><summary>Arxivni qanday olaman?</summary>
+      <p>Telegram Desktop’da suhbatni och. <strong>⋯ → Export chat history</strong> menyusidan <strong>JSON</strong> formatini tanla. Surat va audio fayllarini tanlama. So‘ng hosil bo‘lgan <code>result.json</code> faylini shu yerda tanla.</p>
     </details>
     <p id="chat-progress" class="chat-progress" role="status"></p>
     <p id="chat-error" class="error" role="alert"></p>
-    <label id="chat-choice" class="chat-picker" hidden>Suhbat <select id="chat-select"></select></label>
+    <label id="chat-choice" class="chat-picker" hidden>Hisobot uchun suhbat <select id="chat-select"></select></label>
     <div id="chat-report"></div>
   </section>`;
 }
 
-function bars(values, names, peak) {
+function bars(values, names, label) {
   const max = Math.max(1, ...values);
-  return `<ol class="chat-bars" style="--columns:${values.length}">
-    ${values.map((value, i) => `<li class="${i === peak ? 'peak' : ''}" title="${names[i]}: ${n(value)}">
+  return `<ol class="chat-bars" aria-label="${label}" style="--columns:${values.length}">
+    ${values.map((value, i) => `<li class="${value === max ? 'peak' : value ? '' : 'zero'}" title="${names[i]}: ${n(value)} ta xabar">
       <i aria-hidden="true" style="--height:${100 * value / max}%"></i>
-      <span class="visually-hidden">${names[i]}: ${n(value)} xabar</span>
+      <span class="visually-hidden">${names[i]}: ${n(value)} ta xabar</span>
     </li>`).join('')}
   </ol>`;
 }
 
+function peakIndices(values) {
+  const peak = Math.max(...values);
+  return peak ? values.map((value, index) => value === peak ? index : -1).filter(index => index >= 0) : [];
+}
+
+function tone(index) {
+  return ['plum', 'rose', 'moss', 'amber', 'blue'][index % 5];
+}
+
 function reportMarkup(report, demo, escape) {
   const { messages, words, people, first, last, days, hours, busiest, activeDays } = report;
-  const weekday = days.indexOf(Math.max(...days));
-  const hour = hours.indexOf(Math.max(...hours));
+  const peakDays = peakIndices(days);
+  const peakHours = peakIndices(hours);
+  const weekday = peakDays[0];
+  const hour = peakHours[0];
   const hasTime = first !== null;
   const firstDate = hasTime ? isoDate(first) : '';
   const lastDate = hasTime ? isoDate(last) : '';
-  const label = item => `<bdi>${escape(item.name)}</bdi>`;
   const visible = people.slice(0, 8);
-  const others = people.slice(8);
-  const rest = others.reduce((sum, item) => sum + item.messages, 0);
+  const rest = people.slice(8).reduce((sum, item) => ({
+    messages: sum.messages + item.messages, words: sum.words + item.words
+  }), { messages: 0, words: 0 });
+  const shares = rest.messages ? [...visible, { name: 'Boshqa ishtirokchilar', ...rest }] : visible;
+  const tiles = [
+    ['plum', 'Jami xabar', messages, '✦'], ['rose', 'Jami so‘z', words, '❞'],
+    ['moss', 'Faol kunlar', activeDays, '◷']
+  ];
   return `<section class="chat-report" aria-labelledby="chat-result-title">
     <div class="chat-report-title">
       <h2 id="chat-result-title" tabindex="-1">${demo ? 'Namunaviy hisobot' : 'Suhbat hisoboti'}</h2>
-      <button type="button" class="button quiet" id="chat-clear">Natijani tozalash</button>
+      <button type="button" class="button quiet" id="chat-clear">Hisobotni tozalash</button>
     </div>
-    <div class="chat-summary">
-      <div><span>Jami xabar</span><strong>${n(messages)}</strong></div>
-      <div><span>Jami so‘z</span><strong>${n(words)}</strong></div>
-      <div><span>Xabar yozilgan kun</span><strong>${n(activeDays)}</strong></div>
-    </div>
+    <dl class="chat-summary">
+      ${tiles.map(([color, label, total, icon]) => `<div class="chat-tone-${color}">
+        <span aria-hidden="true" class="chat-tile-mark">${icon}</span><dt>${label}</dt><dd>${n(total)}</dd>
+      </div>`).join('')}
+    </dl>
     <div class="chat-report-grid">
-      <section class="chat-card chat-wide">
+      <section class="chat-card chat-wide chat-balance-card">
         <h3>Kim qancha yozgan?</h3>
         <div class="chat-sharebar" aria-hidden="true">
-          ${visible.map(item => `<i style="--share:${item.messages}"></i>`).join('')}
-          ${rest ? `<i style="--share:${rest}"></i>` : ''}
+          ${shares.map((item, i) => `<i class="chat-tone-${tone(i)}" style="--share:${item.messages}"></i>`).join('')}
         </div>
-        <ul class="chat-people">${visible.map(item => `<li>
-          <span>${label(item)}</span><span>${n(item.messages)} xabar · ${n(item.words)} so‘z</span>
-        </li>`).join('')}${rest ? `<li><span>Qolganlar</span><span>${n(rest)} xabar</span></li>` : ''}</ul>
+        <ul class="chat-people">${shares.map((item, i) => `<li class="chat-tone-${tone(i)}">
+          <span><i aria-hidden="true"></i><bdi>${escape(item.name)}</bdi></span><span>${n(item.messages)} ta xabar · ${n(item.words)} ta so‘z</span>
+        </li>`).join('')}</ul>
       </section>
-      <section class="chat-card">
-        <h3>Ilk xabar</h3>
+      <section class="chat-card chat-date-card chat-tone-amber">
+        <span class="chat-card-mark" aria-hidden="true">✧</span>
+        <h3>Arxivdagi birinchi xabar</h3>
         <strong class="chat-result">${hasTime ? dateLabel(firstDate) : 'Sana topilmadi'}</strong>
-        ${hasTime && firstDate !== lastDate ? `<p>Arxivdagi oxirgi xabar: ${dateLabel(lastDate)}</p>` : ''}
-        <p>Hisob fayl ichidagi xabarlardan olindi.</p>
+        ${hasTime && firstDate !== lastDate ? `<p>Oxirgi xabar: ${dateLabel(lastDate)}</p>` : ''}
       </section>
-      <section class="chat-card">
-        <h3>Eng sergap sana</h3>
+      <section class="chat-card chat-date-card chat-tone-rose">
+        <span class="chat-card-mark" aria-hidden="true">↗</span>
+        <h3>Eng ko‘p xabar yozilgan sana</h3>
         <strong class="chat-result">${busiest ? dateLabel(busiest.date) : 'Sana topilmadi'}</strong>
         ${busiest ? `<p>O‘sha kuni ${n(busiest.total)} ta xabar yozilgan.</p>` : ''}
       </section>
-      <section class="chat-card">
+      <section class="chat-card chat-chart-card chat-tone-plum">
         <h3>Haftaning eng faol kuni</h3>
-        <strong class="chat-result">${hasTime ? weekdays[weekday] : 'Sana topilmadi'}</strong>
-        ${hasTime ? `${bars(days, weekdays, weekday)}<div class="chat-axis">${weekdays.map(day => `<span>${day.slice(0, 3)}</span>`).join('')}</div>` : ''}
+        <strong class="chat-result">${hasTime ? peakDays.map(index => weekdays[index]).join(', ') : 'Sana topilmadi'}</strong>
+        ${hasTime ? `<p>${peakDays.length > 1 ? 'Har birida' : 'Shu kuni'} ${n(days[weekday])} ta xabar</p>
+          ${bars(days, weekdays, 'Hafta kunlari bo‘yicha xabarlar')}
+          <div class="chat-axis" aria-hidden="true">${weekdays.map(day => `<span>${day.slice(0, 3)}</span>`).join('')}</div>` : ''}
       </section>
-      <section class="chat-card">
+      <section class="chat-card chat-chart-card chat-tone-moss">
         <h3>Eng faol soat</h3>
         <strong class="chat-result">${hasTime ? `${clock(hour)}–${clock((hour + 1) % 24)}` : 'Vaqt topilmadi'}</strong>
-        ${hasTime ? `${bars(hours, hours.map((_, i) => clock(i)), hour)}<div class="chat-axis"><span>00:00</span><span>12:00</span><span>23:00</span></div><p>Toshkent vaqti (UTC+5)</p>` : ''}
+        ${hasTime ? `<p>${n(hours[hour])} ta xabar · Toshkent vaqti${peakHours.length > 1 ? ' · Grafikda teng soatlar ham belgilangan' : ''}</p>
+          ${bars(hours, hours.map((_, i) => clock(i)), 'Soatlar bo‘yicha xabarlar')}
+          <div class="chat-axis" aria-hidden="true"><span>00:00</span><span>12:00</span><span>23:00</span></div>` : ''}
       </section>
-      <section class="chat-card chat-wide">
+      <section class="chat-card chat-wide chat-words-card">
         <div class="chat-words-heading">
           <h3>Eng ko‘p ishlatilgan so‘zlar</h3>
           <label class="chat-picker"><span class="visually-hidden">Kimning so‘zlari</span>
-            <select id="chat-person"><option value="-1">Hamma</option>
-            ${people.map((item,i) => `<option value="${i}">${escape(item.name)}</option>`).join('')}</select>
+            <select id="chat-person"><option value="-1">Barchasi</option>
+            ${people.map((item, i) => `<option value="${i}">${escape(item.name)}</option>`).join('')}</select>
           </label>
         </div>
         <ol id="chat-words" class="chat-words"></ol>
       </section>
     </div>
+    <p class="chat-report-note">Hisobot faqat arxivga kirgan xabarlarni hisoblaydi.</p>
   </section>`;
 }
 
 function wordsMarkup(words, escape) {
-  return words.length ? words.map(([word, total]) => `<li><bdi>${escape(word)}</bdi><strong>${n(total)}</strong></li>`).join('')
-    : '<li>Bu tanlovda matnli so‘z topilmadi.</li>';
+  if (!words.length) return '<li>Tanlangan xabarlarda so‘z topilmadi.</li>';
+  const max = words[0][1];
+  return words.map(([word, total]) => `<li style="--word-share:${100 * total / max}%">
+    <bdi>${escape(word)}</bdi><strong>${n(total)} <span class="visually-hidden">marta</span></strong>
+  </li>`).join('');
 }
-
 function example() {
-  const lines = ['Salom, bugun qalaysan?', 'Yaxshi, sendachi?', 'Choy ustida gaplashamizmi?', 'Albatta, choy va suhbat yaxshi fikr!', 'Yaxshi, ko‘rishamiz.'];
+  const lines = ['Salom, bugun qalaysan?', 'Yaxshi. Sen qalaysan?', 'Choy ustida gaplashamizmi?', 'Albatta! Choy ham, suhbat ham yaxshi fikr.', 'Yaxshi, ko‘rishamiz.'];
   const messages = Array.from({ length: 148 }, (_, i) => ({
     type: 'message', from_id: i % 2 ? 'user1' : 'user2', from: i % 2 ? 'Aziza' : 'Kamol',
     date_unixtime: String(Date.UTC(2026, 0, 2 + (i * 7 + i % 9) % 70, 14 + i % 3) / 1000), text: lines[i % lines.length]
@@ -164,7 +197,7 @@ export function bindChatStats(root, escape) {
     report = data;
     output.innerHTML = reportMarkup(data, demo, escape);
     $('#chat-words').innerHTML = wordsMarkup(data.top, escape);
-    if (focus) $('#chat-result-title').focus();
+    if (focus) $('#chat-result-title').focus({ preventScroll: true });
   }
 
   function renderChoices(choices) {
@@ -228,7 +261,7 @@ export function bindChatStats(root, escape) {
     if (!file) return;
     clear();
     archive = file;
-    progress.textContent = 'Suhbat hisoblanmoqda…';
+    progress.textContent = 'Xabarlar tahlil qilinmoqda…';
     queue(file);
   }
 
@@ -237,7 +270,7 @@ export function bindChatStats(root, escape) {
   select.addEventListener('change', () => {
     output.replaceChildren();
     error.textContent = '';
-    progress.textContent = 'Suhbat hisoblanmoqda…';
+    progress.textContent = 'Xabarlar tahlil qilinmoqda…';
     if (chats) void local(null, +select.value);
     else queue(null, +select.value);
   });

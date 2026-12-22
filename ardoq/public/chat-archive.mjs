@@ -6,12 +6,12 @@ const regular = item => item?.type === 'message';
 const usable = chat => Array.isArray(chat?.messages) && chat.messages.some(regular);
 
 export async function openArchive(file) {
-  if (!file?.size || file.size > maxBytes) throw new Error('25 MB gacha bo‘lgan JSON yoki ZIP arxivni tanla.');
+  if (!file?.size || file.size > maxBytes) throw new Error('25 MB gacha bo‘lgan JSON fayli yoki ZIP arxivni tanla.');
   let bytes = new Uint8Array(await file.arrayBuffer());
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
     const { unzipSync } = await import('./vendor/unzip.mjs');
     let entry;
-    const error = 'ZIP ichida bitta result.json bo‘lishi kerak. Telegram’dan faqat matnni eksport qilib ko‘r.';
+    const error = 'ZIP arxivda bitta result.json fayli bo‘lishi kerak. Suhbatni Telegram’dan JSON formatida qayta eksport qil.';
     try {
       const files = unzipSync(bytes, { filter(info) {
         if (!/(^|\/)result\.json$/i.test(info.name)) return false;
@@ -32,7 +32,7 @@ export async function openArchive(file) {
     throw new Error('Bu fayl o‘qilmadi. Telegram Desktop’da eksport formatini JSON qilib tanla.');
   }
   const chats = Array.isArray(data?.chats?.list) ? data.chats.list.filter(usable) : usable(data) ? [data] : [];
-  if (!chats.length) throw new Error('Bu arxivda tahlil qilish uchun xabar topilmadi.');
+  if (!chats.length) throw new Error('Arxivda tahlil qilish mumkin bo‘lgan xabarlar topilmadi.');
   return chats;
 }
 

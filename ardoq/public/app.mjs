@@ -149,7 +149,7 @@ function home() {
   </section>
   <a class="chat-entry" data-nav="chat-stats" href="${pageUrl('/#suhbat')}">
     <span class="chat-entry-icon" aria-hidden="true">◌</span>
-    <span><strong>Suhbatnoma</strong><span>Telegram arxividan yozishmalaring statistikasini ko‘r.</span></span>
+    <span><strong>Suhbatnoma</strong><span>Yozishmalaring tarixini Telegram arxivi orqali ko‘r.</span></span>
     ${icon('right')}
   </a>`, 'home-shell');
   enableMouseDrag(document.getElementById('mood-track'));
@@ -542,9 +542,9 @@ async function currentRoute() {
 
   if (path === '/' && hash === '#suhbat') {
     screen = 'chat-stats';
-    loading('Suhbatnoma ochilyapti…');
+    loading('Suhbatnoma yuklanmoqda…');
     try {
-      const view = await import('./chat-stats.mjs?v=7');
+      const view = await import('./chat-stats.mjs?v=8');
       if (ticket === rendering) {
         render(view.chatStatsMarkup());
         releaseChatStats = view.bindChatStats(root, h);
