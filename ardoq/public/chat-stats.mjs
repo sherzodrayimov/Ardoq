@@ -16,7 +16,7 @@ export function chatStatsMarkup() {
     <div class="interior-top"><button class="button quiet" type="button" data-act="home">← Bosh sahifa</button></div>
     <header class="chat-cover">
       <div>
-        <h1>Suhbat izlari</h1>
+        <h1>Suhbatnoma</h1>
         <p>Ilk «salom»dan eng sergap kunlargacha. Yozishmalaringdagi raqamlarni bir joyda ko‘r.</p>
       </div>
       <div class="chat-decoration" aria-hidden="true"><i></i><i></i><i></i></div>

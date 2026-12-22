@@ -149,7 +149,7 @@ function home() {
   </section>
   <a class="chat-entry" data-nav="chat-stats" href="${pageUrl('/#suhbat')}">
     <span class="chat-entry-icon" aria-hidden="true">◌</span>
-    <span><strong>Suhbat izlari</strong><span>Telegram arxividan yozishmalaring statistikasini ko‘r.</span></span>
+    <span><strong>Suhbatnoma</strong><span>Telegram arxividan yozishmalaring statistikasini ko‘r.</span></span>
     ${icon('right')}
   </a>`, 'home-shell');
   enableMouseDrag(document.getElementById('mood-track'));
@@ -542,15 +542,15 @@ async function currentRoute() {
 
   if (path === '/' && hash === '#suhbat') {
     screen = 'chat-stats';
-    loading('Suhbat izlari ochilyapti…');
+    loading('Suhbatnoma ochilyapti…');
     try {
-      const view = await import('./chat-stats.mjs');
+      const view = await import('./chat-stats.mjs?v=7');
       if (ticket === rendering) {
         render(view.chatStatsMarkup());
         releaseChatStats = view.bindChatStats(root, h);
       }
     } catch {
-      if (ticket === rendering) trouble('Suhbat izlari yuklanmadi. Yana urinib ko‘r.');
+      if (ticket === rendering) trouble('Suhbatnoma yuklanmadi. Yana urinib ko‘r.');
     }
   } else if (telegramMode && path === '/' && hash === '#kundalik') {
     if (!session?.admin) {
