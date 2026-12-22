@@ -4,3 +4,9 @@
 data/
 node_modules/
 .DS_Store
+.tgcloud/
+.wrangler/
+deploy/cloudflare/site/
+deploy/telegram/site/
+deploy/telegram/tgcloud/lib/content.js
+deploy/telegram/tgcloud/lib/settings.js

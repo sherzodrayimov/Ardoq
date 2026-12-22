@@ -4,7 +4,10 @@ const root = document.querySelector('#app');
 const toast = document.querySelector('#toast');
 const tg = window.Telegram?.WebApp;
 const inTelegram = Boolean(tg?.initData);
-const pagesMode = document.documentElement.dataset.mode === 'pages';
+const { mode, bot: publicBot } = document.documentElement.dataset;
+const pagesMode = mode === 'pages';
+const telegramMode = mode === 'telegram';
+const hashRoutes = pagesMode || telegramMode;
 const pagesHome = pagesMode ? new URL('.', location.href).pathname : '/';
 const themeChoices = {
   apology: ['dusk', 'pearl', 'garden'], thanks: ['pearl', 'petal', 'candle'],
@@ -13,7 +16,7 @@ const themeChoices = {
   secret: ['petal', 'dusk', 'pearl'], memory: ['pearl', 'garden', 'petal']
 };
 const stepNames = ['Kimga?', 'Gaplaring', 'Ko‘rinishi', 'Ko‘rib chiqish'];
-const idPattern = /^[A-Za-z0-9_-]{24}$/;
+const idPattern = telegramMode ? /^[a-f0-9]{32}$/ : /^[A-Za-z0-9_-]{24}$/;
 let session;
 let pagesLetters;
 let screen = 'home';
@@ -29,6 +32,9 @@ let activeInvite;
 let pendingSpot;
 let returnFromRead = '/';
 let telegramReady = false;
+let telegramClient;
+let adminStats;
+let adminRange = 7;
 
 function escape(value = '') {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -54,7 +60,7 @@ function icon(name, className = '') {
 }
 
 function pageUrl(route) {
-  if (!pagesMode) return route;
+  if (!hashRoutes) return route;
   if (route === '/' || route.startsWith('/#')) return pagesHome + route.slice(1);
   return `${pagesHome}#${route}`;
 }
@@ -64,7 +70,7 @@ function header() {
     <a class="brand" href="${pageUrl('/')}" data-nav="home" aria-label="${brand.name}, bosh sahifa">
       <span class="brand-seal" aria-hidden="true">♡</span><span>${brand.name}<span class="brand-dot">.</span></span>
     </a>
-    <a href="${pageUrl('/#maktublarim')}" data-nav="library" class="library-link"><span class="tiny-mail" aria-hidden="true"></span>Maktublarim</a>
+    <div class="masthead-links">${telegramMode && session?.admin ? action('admin', 'Kundalik', 'quiet') : ''}<a href="${pageUrl('/#maktublarim')}" data-nav="library" class="library-link"><span class="tiny-mail" aria-hidden="true"></span>Maktublarim</a></div>
   </header>`;
 }
 
@@ -107,7 +113,7 @@ function home() {
     <article class="mood-card color-${mood.color}">
       <button type="button" class="mood-compose" data-act="compose" data-mood="${key}">
         <span class="mood-icon" aria-hidden="true">${moodSymbols[key]}</span>
-        <span class="mood-copy"><span class="mood-title">${mood.title}</span><span class="mood-description">${mood.detail}</span></span>
+        <span class="mood-copy"><span class="mood-title">${telegramMode && key === 'memory' ? 'Esdalik maktubi' : mood.title}</span><span class="mood-description">${telegramMode && key === 'memory' ? 'Birga o‘tgan eng yaqin xotirangni yoz.' : mood.detail}</span></span>
         <span class="card-arrow" aria-hidden="true">↗</span>
       </button>
       ${action('demo', 'Namunani ko‘rish ' + icon('right'), 'tiny mood-sample', `data-mood="${key}" aria-label="${mood.name} mavzusidagi namunani ko‘rish"`)}
@@ -121,6 +127,7 @@ function home() {
       <div class="hero-actions">
         ${action('pick', 'Maktub yozish ' + icon('right'))}
         ${action('demo', 'Namuna ko‘rish', 'quiet')}
+        ${pagesMode && publicBot ? `<a class="button soft" href="https://t.me/${h(publicBot)}?startapp">Telegramda ochish ${icon('arrow')}</a>` : ''}
       </div>
       ${pagesMode ? '<p class="caption">Maktublar shu brauzerda saqlanadi. Qisqa matnli xatni havola orqali yuborish mumkin.</p>' : ''}
     </div>
@@ -270,7 +277,7 @@ function writer() {
   const step = draft.step;
   let fields;
   if (step === 0) {
-    fields = `<h1>${mood.to}</h1><p class="lede">Unga odatda qanday murojaat qilsang, xatni ham shunday boshla.</p>
+    fields = `<h1>${telegramMode && draft.mood === 'memory' ? 'Bu esdalik kim uchun?' : mood.to}</h1><p class="lede">Unga odatda qanday murojaat qilsang, xatni ham shunday boshla.</p>
       ${field('recipient', 'Kimga', draft.recipient, mood.example, 70, 'required autocomplete="off"')}
       ${field('sender', 'Kimdan (ixtiyoriy)', draft.sender, 'Isming yoki u seni chaqiradigan so‘z', 70, 'autocomplete="off"')}`;
   } else if (step === 1) {
@@ -282,14 +289,14 @@ function writer() {
       </details>
       ${mood.prompts.map(([question, sample], index) => textarea(`answer-${index}`, question, draft.answers[index], sample, 1600)).join('')}`;
   } else if (step === 2) {
-    fields = `<h1>Maktubni bezat</h1><p class="lede">U yoqtirgan rangni tanla. Istasang, birga tushgan suratingni yoki ovozli salomingni qo‘sh.</p>
+    fields = `<h1>Maktubni bezat</h1><p class="lede">U yoqtirgan rangni tanla. ${telegramMode ? 'Istasang, qo‘shiq havolasini qo‘sh.' : 'Istasang, birga tushgan suratingni yoki ovozli salomingni qo‘sh.'}</p>
       <fieldset class="themes"><legend>Ranglar</legend>
         ${themeChoices[draft.mood].map(key => `<label class="theme-option">
           <input type="radio" name="theme" value="${key}" ${draft.theme === key ? 'checked' : ''}>
           <span class="theme-swatch theme-${key}" style="--swatch:${themes[key].color}">♡</span><span>${themes[key].label}</span>
         </label>`).join('')}
       </fieldset>
-      ${mediaEditor(draft, draft.mood === 'memory')}
+      ${telegramMode ? '' : mediaEditor(draft, draft.mood === 'memory')}
       ${draft.mood === 'memory' && draft.photo ? hotspotEditor() : ''}
       ${field('music', 'Qo‘shiq havolasi (ixtiyoriy)', draft.music, 'YouTube, Spotify yoki boshqa https:// havola', 500, 'type="url" inputmode="url"')}
       ${draft.mood === 'birthday' && !pagesMode ? `<label class="check"><input type="checkbox" name="group" ${draft.group ? 'checked' : ''}>
@@ -317,6 +324,7 @@ function writer() {
 }
 
 async function api(path, options = {}) {
+  if (telegramMode) return telegramClient.telegramApi(tg, path, options);
   const headers = {};
   if (tg?.initData) headers['X-Telegram-Init-Data'] = tg.initData;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -333,7 +341,7 @@ async function api(path, options = {}) {
 function links(id, invite = false) {
   const web = `${session.origin || location.origin}/${invite ? 'i' : 'l'}/${id}`;
   const telegram = session.bot ? `${session.bot}?startapp=${invite ? 'i' : 'l'}_${id}` : web;
-  return { web, telegram };
+  return { web: telegramMode ? telegram : web, telegram };
 }
 
 function shareButtons(letter, invite = false) {
@@ -362,7 +370,7 @@ function success(letter) {
       <p class="lede">${h(letter.recipient)} uchun yozgan maktubing ${pagesMode ? '«Maktublarim» bo‘limida.' : 'shu havola orqali ochiladi.'}</p>
       ${shareButtons(letter)}
       <div class="panel-links"><a data-open="${letter.id}" href="${pageUrl(`/l/${letter.id}`)}">Maktubni ochish ${icon('arrow')}</a>
-        <a href="${pageUrl('/#maktublarim')}" data-nav="library">Maktublarim</a></div>
+        <div class="masthead-links">${telegramMode && session?.admin ? action('admin', 'Kundalik', 'quiet') : ''}<a href="${pageUrl('/#maktublarim')}" data-nav="library">Maktublarim</a></div>
     </div>
     ${letter.invite ? `<div class="form-panel invite-panel"><h2>Do‘stlardan tilak yig‘ish</h2>
       <p>Do‘stlarga shu taklif havolasini yubor. Ularning tilaklari bitta sovg‘ada yig‘iladi.</p>
@@ -505,10 +513,10 @@ function inviteView(complete = false) {
     <form class="form-panel" id="guest">
       <span class="mood-pill color-peach">🎁 Birgalikdagi sovg‘a</span>
       <h1>${h(activeInvite.recipient)} uchun bir tilak</h1>
-      <p class="lede">Bitta samimiy gap, surat yoki ovozing bilan sovg‘aning bir qismini tayyorla.</p>
+      <p class="lede">${telegramMode ? 'Bitta samimiy gap bilan sovg‘aning bir qismini tayyorla.' : 'Bitta samimiy gap, surat yoki ovozing bilan sovg‘aning bir qismini tayyorla.'}</p>
       ${field('sender', 'Isming', guestDraft.sender, 'U seni qanday taniydi?', 70, 'required')}
       ${textarea('message', 'Tilaging', guestDraft.message, 'Bugun senga…', 900)}
-      ${mediaEditor(guestDraft)}
+      ${telegramMode ? '' : mediaEditor(guestDraft)}
       <p class="error" id="form-error" aria-live="polite"></p>
       <button type="submit" class="button primary">Tilakni qo‘shish ${icon('right')}</button>
     </form>
@@ -521,10 +529,29 @@ async function currentRoute() {
   visibleLetter = null;
   const hash = location.hash;
   const sampleMood = hash === '#namuna' ? 'thanks' : hash.startsWith('#namuna=') ? hash.slice(8) : '';
-  const path = pagesMode ? (hash.startsWith('#/') ? hash.slice(1) : '/') : location.pathname;
+  const path = hashRoutes ? (hash.startsWith('#/') ? hash.slice(1) : '/') : location.pathname;
   const [, kind, id] = path.split('/');
 
-  if (pagesMode && hash.startsWith('#xat=')) {
+  if (telegramMode && path === '/' && hash === '#kundalik') {
+    if (!session?.admin) {
+      screen = 'home';
+      navigate('/', true);
+      return;
+    }
+    screen = 'admin';
+    loading('Kundalik ochilyapti…');
+    try {
+      const [data, view] = await Promise.all([
+        telegramClient.telegramCall(tg, 'statistics'), import('./telegram-admin.mjs')
+      ]);
+      if (ticket === rendering) {
+        adminStats = { data, view };
+        render(view.adminMarkup(data, adminRange, moods, h));
+      }
+    } catch (error) {
+      if (ticket === rendering) trouble(error.message);
+    }
+  } else if (pagesMode && hash.startsWith('#xat=')) {
     screen = 'letter';
     try {
       const letter = pagesLetters.readPagesLink(hash.slice(5));
@@ -870,6 +897,15 @@ root.addEventListener('click', async event => {
   switch (act || nav) {
     case 'home': navigate('/'); break;
     case 'library': navigate('/#maktublarim'); break;
+    case 'admin': if (session?.admin) navigate('/#kundalik'); break;
+    case 'admin-refresh': if (session?.admin) await currentRoute(); break;
+    case 'admin-range':
+      if (screen === 'admin' && session?.admin && adminStats && ['7', '30'].includes(index)) {
+        adminRange = Number(index);
+        render(adminStats.view.adminMarkup(adminStats.data, adminRange, moods, h));
+        root.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+      }
+      break;
     case 'pick': pickMood(); break;
     case 'back': back(); break;
     case 'compose': compose(mood); break;
@@ -969,12 +1005,12 @@ root.addEventListener('submit', async event => {
 
   if (form.id === 'writer') {
     if (draft.step === 0 && !draft.recipient.trim()) return setError('Xat kimga atalganini yoz.');
-    if (draft.step === 1 && draft.mood !== 'memory' && !draft.answers.some(value => value?.trim())) {
+    if (draft.step === 1 && (telegramMode || draft.mood !== 'memory') && !draft.answers.some(value => value?.trim())) {
       return setError('Kamida bitta savolga javob yoz. Bir jumla ham yetadi.');
     }
     if (draft.step === 2) {
       if (draft.music.trim() && !draft.music.trim().startsWith('https://')) return setError('Qo‘shiq havolasi https:// bilan boshlanishi kerak.');
-      if (draft.mood === 'memory' && !(draft.photo && draft.hotspots.length)) return setError('Surat tanla va unga kamida bitta gap yashir.');
+      if (!telegramMode && draft.mood === 'memory' && !(draft.photo && draft.hotspots.length)) return setError('Surat tanla va unga kamida bitta gap yashir.');
       if (pendingSpot) return setError('Avval ochiq belgini saqla yoki bekor qil.');
     }
     if (draft.step < 3) {
@@ -987,7 +1023,7 @@ root.addEventListener('submit', async event => {
   }
 
   if (form.id === 'guest' && !guestDraft.message.trim() && !guestDraft.photo && !guestDraft.voice) {
-    return setError('Bir gap yoz yoki surat yoxud ovoz qo‘sh.');
+    return setError(telegramMode ? 'Tilagingni yoz.' : 'Bir gap yoz yoki surat yoxud ovoz qo‘sh.');
   }
 
   busy = true;
@@ -1032,12 +1068,17 @@ async function boot() {
     }
     const start = tg?.initDataUnsafe?.start_param ||
       new URLSearchParams(location.search).get('tgWebAppStartParam');
-    if (location.pathname === '/' && /^[li]_[\w-]{24}$/.test(start || '')) {
-      history.replaceState(null, '', `/${start[0]}/${start.slice(2)}`);
-    }
     loading('Ilova tayyorlanyapti…');
     if (pagesMode) pagesLetters = await import('./pages-letters.mjs');
-    else session = await api('/api/session');
+    else {
+      if (telegramMode && !telegramClient) telegramClient = await import('./telegram-api.mjs');
+      session = await api('/api/session');
+    }
+    if (location.pathname === '/' && !location.hash && /^[li]_/.test(start || '') && idPattern.test(start.slice(2))) {
+      history.replaceState(null, '', pageUrl(`/${start[0]}/${start.slice(2)}`));
+    } else if (telegramMode && session?.admin && start === 'kundalik' && !location.hash) {
+      history.replaceState(null, '', pageUrl('/#kundalik'));
+    }
     await currentRoute();
   } catch (error) {
     trouble(error.message || 'Serverga ulanib bo‘lmadi.');

@@ -6,7 +6,7 @@ Ardoq — yaqin insonlarga maktub, tabrik va izhor yuborish uchun Telegram bot v
 
 GitHub Pages’da sakkiz turdagi maktub yozish, surat va audio qo‘shish, maktubni oldindan ko‘rish va brauzerda saqlash mumkin. Qisqa matnli maktub havolasi boshqa qurilmada ham ochiladi. Havolaning o‘zida maktub matni bor va uni olgan kishi o‘qiy oladi. Suratli, ovozli va uzun maktublar brauzer xotirasida qoladi.
 
-Telegram akkaunti bilan kirish, faylli havolalar, javoblar va guruh tabriklari va yopiq admin statistikasi uchun quyidagi Node.js serverini HTTPS hostingda ishga tushiring.
+Telegram akkaunti bilan kirish, faylli havolalar, javoblar, guruh tabriklari va yopiq admin statistikasi uchun quyidagi Node.js serverini HTTPS hostingda ishga tushiring.
 
 ## Kompyuterda sinash
 
@@ -27,3 +27,5 @@ Hostingda ish papkasi sifatida `ardoq`ni belgilang. Veb-serverni `npm start`, Te
 [Telegram sozlamalari va to‘liq yo‘riqnoma](ardoq/README.md)
 
 [Admin panelni yoqish va bepul hosting variantlari](ardoq/README.md#admin-panel)
+
+[Cloudflare Free va Telegram Serverless uchun joylash yo‘riqnomasi](deploy/README.md)
