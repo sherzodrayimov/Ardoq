@@ -60,6 +60,20 @@ maktub.example.com {
 }
 ```
 
+## Admin panel
+
+1. `node -p "require('node:crypto').randomBytes(32).toString('hex')"` buyrug‘i bilan admin kalit yarating.
+2. Uni serverning maxfiy sozlamalaridagi `ADMIN_KEY` ga qo‘ying va serverni qayta ishga tushiring. `APP_RELEASE` ga ixtiyoriy ravishda versiya raqami yoki commit identifikatorini yozing.
+3. HTTPS manzilingizga `/admin` qo‘shib oching. Brauzer so‘raganda foydalanuvchi nomiga `admin`, parolga esa `ADMIN_KEY` qiymatini kiriting. Mahalliy sinovda [http://localhost:3000/admin](http://localhost:3000/admin) manzilidan foydalaning.
+
+Panel bazada saqlanayotgan maktublar, ularning mualliflari, jamoaviy tilaklar, mavzular va 30 kunlik faollikni ko‘rsatadi. O‘chirilgan maktublar hisobdan chiqadi. GitHub Pages brauzerida saqlangan maktublar server hisobiga kirmaydi. Panelda xat mazmuni, ismlar va fayllar ko‘rsatilmaydi.
+
+## Bepul hosting variantlari
+
+- **Oracle Cloud Always Free**. Linux VM va doimiy disk bilan Node.js serveri, SQLite hamda bot jarayonini birga ishlatish mumkin. Hududda bo‘sh VM kerak. Oracle uzoq vaqt kam ishlatilgan bepul VM’ni qaytarib olishi mumkin. [Oracle Cloud shartlari](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
+- **Render Free**. Node.js veb-serverini tekshirish uchun. Bepul xizmat 15 daqiqa so‘rovsiz qolsa uxlaydi va diskdagi SQLite fayli saqlanmaydi. [Render Free hujjati](https://render.com/docs/free)
+- **Koyeb Free**. Node.js veb-serverini namoyish qilish uchun. Bepul xizmatda doimiy disk yo‘q va xizmat bir soat so‘rovsiz qolsa uxlaydi. [Koyeb Free hujjati](https://www.koyeb.com/docs/reference/instances)
+
 ## Ulashish va fayllar
 
 - **Telegramda ulashish** chat tanlash oynasini ochadi. **Havolani nusxalash** tugmasi bilan linkni Instagram DM yoki Story’dagi link stikeriga qo‘yish mumkin. **Boshqa ilovaga yuborish** qurilmaning ulashish menyusidan foydalanadi. Menyu mavjud bo‘lmasa, havolani nusxalashga o‘tadi.

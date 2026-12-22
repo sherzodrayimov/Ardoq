@@ -96,16 +96,21 @@ function parcel(kind = 'letter', hero = false, opened = false) {
   </span>`;
 }
 
+const moodSymbols = {
+  apology: '↶', thanks: '♡', love: '♥', birthday: '♢',
+  miss: '☾', newyear: '✧', secret: '…', memory: '▧'
+};
+
 function home() {
   document.title = brand.title;
   const cards = Object.entries(moods).map(([key, mood]) => `
     <article class="mood-card color-${mood.color}">
       <button type="button" class="mood-compose" data-act="compose" data-mood="${key}">
-        <span class="mood-icon" aria-hidden="true">${mood.icon}</span>
+        <span class="mood-icon" aria-hidden="true">${moodSymbols[key]}</span>
         <span class="mood-copy"><span class="mood-title">${mood.title}</span><span class="mood-description">${mood.detail}</span></span>
         <span class="card-arrow" aria-hidden="true">↗</span>
       </button>
-      ${action('demo', 'Namunani ko‘rish', 'tiny mood-sample', `data-mood="${key}" aria-label="${mood.name} mavzusidagi namunani ko‘rish"`)}
+      ${action('demo', 'Namunani ko‘rish ' + icon('right'), 'tiny mood-sample', `data-mood="${key}" aria-label="${mood.name} mavzusidagi namunani ko‘rish"`)}
     </article>`).join('');
 
   render(`<section class="hero">
@@ -129,14 +134,23 @@ function home() {
   <section id="moods" class="mood-section" aria-labelledby="mood-heading">
     <div class="section-intro">
       <h2 id="mood-heading">Maktubing nimadan boshlanadi?</h2>
-      <p id="mood-hint">Kartalarni yon tomonga sur. Har bir mavzuning namunasini ochib ko‘rishing mumkin.</p>
+      <p id="mood-hint">Har bir tuyg‘uga bir maktub. O‘zingga yaqinini tanla.</p>
     </div>
-    <div id="mood-track" class="mood-track" aria-describedby="mood-hint">${cards}</div>
+    <div id="mood-track" class="mood-track" role="region" aria-label="Maktub mavzulari" tabindex="0" aria-describedby="mood-hint">${cards}</div>
+    <div class="swipe-guide" aria-hidden="true"><span>Yon tomonga sur</span><span class="swipe-meter"><span id="swipe-progress"></span></span><span>${Object.keys(moods).length} mavzu</span></div>
   </section>`, 'home-shell');
   enableMouseDrag(document.getElementById('mood-track'));
 }
 
 function enableMouseDrag(track) {
+  const progress = document.getElementById('swipe-progress');
+  const updateProgress = () => {
+    const extent = track.scrollWidth - track.clientWidth;
+    const fraction = extent > 0 ? Math.min(1, Math.max(0, track.scrollLeft / extent)) : 0;
+    progress.style.transform = `translateX(${fraction * 300}%)`;
+  };
+  track.addEventListener('scroll', updateProgress, { passive: true });
+  updateProgress();
   let suppressClick = false;
   track.addEventListener('pointerdown', event => {
     suppressClick = false;
@@ -1011,8 +1025,8 @@ async function boot() {
     if (inTelegram && !telegramReady) {
       tg.ready();
       tg.expand();
-      tg.setHeaderColor?.('#fcf7ef');
-      tg.setBackgroundColor?.('#fcf7ef');
+      tg.setHeaderColor?.('#f8f5f0');
+      tg.setBackgroundColor?.('#f8f5f0');
       tg.BackButton?.onClick?.(back);
       telegramReady = true;
     }

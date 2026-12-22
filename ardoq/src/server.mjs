@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { brand } from '../public/content.mjs';
 import { config } from './config.mjs';
 import { identify } from './auth.mjs';
+import { adminAuthorized, adminPage } from './admin.mjs';
 import { openStore } from './store.mjs';
 import { clean, InputError, letterData, media } from './validation.mjs';
 
@@ -129,6 +130,22 @@ const server = createServer({ requestTimeout: 30_000, maxHeaderSize: 24_000 }, a
       if (asset) {
         res.writeHead(200, { 'Content-Type': asset.type });
         return res.end(method === 'GET' ? asset.body : undefined);
+      }
+      if (path === '/admin' || path === '/admin/') {
+        if (!config.adminKey) throw notFound();
+        res.setHeader('X-Frame-Options', 'DENY');
+        if (!adminAuthorized(req.headers.authorization, config.adminKey)) {
+          if (limited('admin-login', 20)) {
+            res.setHeader('Retry-After', '60');
+            return json(res, { error: 'Biroz kutib, yana urinib ko‘ring.' }, 429);
+          }
+          res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Ardoq admin", charset="UTF-8"',
+            'Content-Type': 'text/plain; charset=utf-8' });
+          return res.end(method === 'HEAD' ? undefined : 'Admin panel uchun kirish talab qilinadi.');
+        }
+        const page = method === 'HEAD' ? undefined : adminPage(store, config.release);
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(page);
       }
       if (path === '/health') return json(res, { ok: true });
       const match = mediaRoute.exec(path);

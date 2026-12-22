@@ -17,6 +17,7 @@ export function openStore(directory) {
     );
     CREATE INDEX IF NOT EXISTS letters_owner ON letters(owner, created DESC);
     CREATE INDEX IF NOT EXISTS letters_parent ON letters(parent, created);
+    CREATE INDEX IF NOT EXISTS letters_created ON letters(created);
     CREATE TABLE IF NOT EXISTS letter_requests (
       owner TEXT NOT NULL, request TEXT NOT NULL,
       letter TEXT NOT NULL REFERENCES letters(id) ON DELETE CASCADE,
@@ -56,6 +57,14 @@ export function openStore(directory) {
   const setPause = db.prepare('INSERT OR IGNORE INTO pauses VALUES (?, ?)');
   const remove = db.prepare('DELETE FROM letters WHERE id = ? AND owner = ?');
   const clearPause = db.prepare('DELETE FROM pauses WHERE letter = ? AND owner = ?');
+
+  const totals = db.prepare(`SELECT COUNT(*) AS letters, COUNT(DISTINCT owner) AS authors,
+    (SELECT COUNT(*) FROM entries) AS wishes
+    FROM letters`);
+  const recent = db.prepare(`SELECT date(created / 1000, 'unixepoch', '+5 hours') AS day, COUNT(*) AS total
+    FROM letters WHERE created >= ? GROUP BY day ORDER BY day`);
+  const byMood = db.prepare(`SELECT json_extract(body, '$.mood') AS mood, COUNT(*) AS total
+    FROM letters GROUP BY mood ORDER BY total DESC, mood`);
 
   function transaction(action) {
     db.exec('BEGIN IMMEDIATE');
@@ -119,6 +128,9 @@ export function openStore(directory) {
         invite: isOwner ? row.invite : null,
         entries: row.invite ? allEntries.all(row.id).map(item => JSON.parse(item.body)) : []
       };
+    },
+    statistics(since) {
+      return { ...totals.get(), recent: recent.all(since), moods: byMood.all() };
     },
     dashboard(owner) {
       return ownLetters.all(owner).map(row => {
