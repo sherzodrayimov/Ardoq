@@ -1,5 +1,5 @@
 const number = new Intl.NumberFormat('uz');
-const shortDay = new Intl.DateTimeFormat('uz', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+const months = ['yan', 'fev', 'mar', 'apr', 'may', 'iyun', 'iyul', 'avg', 'sen', 'okt', 'noy', 'dek'];
 const moment = new Intl.DateTimeFormat('uz', { timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short' });
 const format = total => number.format(Number(total) || 0);
 
@@ -9,7 +9,10 @@ export function adminMarkup(data, range, moods, escape) {
   const maxDay = Math.max(1, ...days.map(day => day.total));
   const total = days.reduce((sum, day) => sum + day.total, 0);
   const active = days.filter(day => day.total).length;
-  const title = day => escape(shortDay.format(new Date(day.date + 'T00:00:00Z')));
+  const title = day => {
+    const date = new Date(day.date + 'T00:00:00Z');
+    return escape(`${date.getUTCDate()}-${months[date.getUTCMonth()]}`);
+  };
   const labels = [
     ['Saqlangan maktub', data.totals.letters], ['Maktub yozganlar', data.totals.authors],
     ['Javob maktublari', data.totals.replies], ['Jamoaviy tilaklar', data.totals.wishes]
