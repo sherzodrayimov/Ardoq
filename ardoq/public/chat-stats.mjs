@@ -1,4 +1,4 @@
-import { chatOptions, openArchive, summarizeChat } from './chat-archive.mjs';
+import { chatOptions, openArchive, summarizeChat } from './chat-archive.mjs?v=9';
 
 const weekdays = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
 const month = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
@@ -29,17 +29,17 @@ export function chatStatsMarkup() {
       <div class="chat-import-symbol" aria-hidden="true">↓</div>
       <div class="chat-upload-copy">
         <h2>Telegram arxivini och</h2>
-        <p><code>result.json</code> fayli yoki shu fayl joylangan ZIP arxivi (25 MB gacha)</p>
+        <p><code>messages.html</code>, <code>result.json</code> yoki eksport ZIP’i (25 MB gacha)</p>
       </div>
       <div class="chat-upload-actions">
         <label class="button primary" for="chat-file">Faylni tanlash</label>
-        <input class="visually-hidden" type="file" id="chat-file" name="archive" accept=".json,.zip,application/json,application/zip">
+        <input class="visually-hidden" type="file" id="chat-file" name="archive" accept=".html,.htm,.json,.zip,text/html,application/json,application/zip">
         <button class="button quiet" type="button" id="chat-demo">Namunaviy hisobot</button>
       </div>
       <p class="chat-privacy">Hisob-kitob qurilmangda bajariladi. Fayl serverga yuborilmaydi.</p>
     </div>
     <details class="chat-export"><summary>Arxivni qanday olaman?</summary>
-      <p>Telegram Desktop’da suhbatni och. <strong>⋯ → Export chat history</strong> menyusidan <strong>JSON</strong> formatini tanla. Surat va audio fayllarini tanlama. So‘ng hosil bo‘lgan <code>result.json</code> faylini shu yerda tanla.</p>
+      <p>Telegram’da suhbatni ochib, <strong>Export chat history</strong> orqali eksport qil. <code>messages.html</code> yoki <code>result.json</code> faylini tanla. Bir nechta HTML fayl bo‘lsa, eksport papkasini ZIP qilib yukla. Hisobot uchun surat, audio va yordamchi JS fayllari kerak emas.</p>
     </details>
     <p id="chat-progress" class="chat-progress" role="status"></p>
     <p id="chat-error" class="error" role="alert"></p>
@@ -231,7 +231,7 @@ export function bindChatStats(root, escape) {
     const request = ++revision;
     try {
       if (!worker) {
-        worker = new Worker(new URL('./chat-archive-worker.mjs', import.meta.url), { type: 'module' });
+        worker = new Worker(new URL('./chat-archive-worker.mjs?v=9', import.meta.url), { type: 'module' });
         worker.onmessage = ({ data }) => {
           if (disposed || data.request !== revision) return;
           progress.textContent = '';

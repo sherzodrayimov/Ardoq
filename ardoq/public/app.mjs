@@ -544,7 +544,7 @@ async function currentRoute() {
     screen = 'chat-stats';
     loading('Suhbatnoma yuklanmoqda…');
     try {
-      const view = await import('./chat-stats.mjs?v=8');
+      const view = await import('./chat-stats.mjs?v=9');
       if (ticket === rendering) {
         render(view.chatStatsMarkup());
         releaseChatStats = view.bindChatStats(root, h);

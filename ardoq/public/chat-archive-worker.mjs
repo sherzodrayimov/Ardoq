@@ -1,4 +1,4 @@
-import { chatOptions, openArchive, summarizeChat } from './chat-archive.mjs';
+import { chatOptions, openArchive, summarizeChat } from './chat-archive.mjs?v=9';
 
 let chats;
 self.onmessage = async ({ data: { request, file, index } }) => {

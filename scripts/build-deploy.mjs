@@ -4,7 +4,8 @@ const root = new URL('../', import.meta.url);
 const source = new URL('ardoq/public/', root);
 const assetNames = [
   'app.mjs', 'content.mjs', 'style.css', 'icon.png', 'namuna-esdalik.jpg',
-  'chat-stats.mjs', 'chat-archive.mjs', 'chat-archive-worker.mjs',
+  'chat-stats.mjs', 'chat-archive.mjs', 'chat-archive-worker.mjs', 'chat-html.mjs',
+  'vendor/html-parser.mjs', 'vendor/htmlparser2-LICENSE.txt',
   'vendor/unzip.mjs', 'vendor/fflate-LICENSE.txt'
 ];
 const target = process.argv[2] || 'all';

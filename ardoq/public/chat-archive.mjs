@@ -6,31 +6,45 @@ const regular = item => item?.type === 'message';
 const usable = chat => Array.isArray(chat?.messages) && chat.messages.some(regular);
 
 export async function openArchive(file) {
-  if (!file?.size || file.size > maxBytes) throw new Error('25 MB gacha bo‘lgan JSON fayli yoki ZIP arxivni tanla.');
+  if (!file?.size || file.size > maxBytes) throw new Error('25 MB gacha bo‘lgan HTML, JSON yoki ZIP faylini tanla.');
   let bytes = new Uint8Array(await file.arrayBuffer());
+  const decode = value => new TextDecoder('utf-8', { fatal: true }).decode(value);
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
     const { unzipSync } = await import('./vendor/unzip.mjs');
-    let entry;
-    const error = 'ZIP arxivda bitta result.json fayli bo‘lishi kerak. Suhbatni Telegram’dan JSON formatida qayta eksport qil.';
+    let total = 0;
+    const error = 'ZIP ichidan messages.html yoki result.json topilmadi. Eksport papkasini to‘liq ZIP qilib tanla.';
+    let files;
     try {
-      const files = unzipSync(bytes, { filter(info) {
-        if (!/(^|\/)result\.json$/i.test(info.name)) return false;
-        if (entry || !info.originalSize || info.originalSize > maxBytes) throw new Error(error);
-        entry = info.name;
+      files = unzipSync(bytes, { filter(info) {
+        if (!/(^|\/)(result\.json|messages\d*\.html)$/i.test(info.name)) return false;
+        total += info.originalSize;
+        if (total > maxBytes || !info.originalSize) throw new Error(error);
         return true;
       } });
-      bytes = entry && Object.hasOwn(files, entry) ? files[entry] : null;
-    } catch {
-      throw new Error(error);
+    } catch { throw new Error('ZIP ochilmadi yoki ichidagi matnlar 25 MB dan katta.'); }
+    const json = Object.keys(files).filter(name => /(^|\/)result\.json$/i.test(name));
+    if (json.length > 1) throw new Error('Bir vaqtda bitta eksportni tanla.');
+    if (json.length) bytes = files[json[0]];
+    else {
+      const pages = Object.keys(files).sort((a,b) => a.localeCompare(b, 'en', { numeric:true }));
+      if (!pages.length) throw new Error(error);
+      const { readHtmlChat } = await import('./chat-html.mjs');
+      const groups = new Map();
+      for (const page of pages) {
+        const directory = page.slice(0, page.lastIndexOf('/') + 1);
+        groups.set(directory, (groups.get(directory) || '') + decode(files[page]));
+      }
+      return [...groups.values()].map(readHtmlChat);
     }
-    if (!bytes?.length || bytes.length > maxBytes) throw new Error(error);
+  }
+  const source = decode(bytes).replace(/^\uFEFF/, '').trim();
+  if (source.startsWith('<')) {
+    const { readHtmlChat } = await import('./chat-html.mjs');
+    return [readHtmlChat(source)];
   }
   let data;
-  try {
-    data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-  } catch {
-    throw new Error('Bu fayl o‘qilmadi. Telegram Desktop’da eksport formatini JSON qilib tanla.');
-  }
+  try { data = JSON.parse(source); }
+  catch { throw new Error('Bu fayl o‘qilmadi. messages.html, result.json yoki eksport ZIP’ini tanla.'); }
   const chats = Array.isArray(data?.chats?.list) ? data.chats.list.filter(usable) : usable(data) ? [data] : [];
   if (!chats.length) throw new Error('Arxivda tahlil qilish mumkin bo‘lgan xabarlar topilmadi.');
   return chats;
