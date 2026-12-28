@@ -130,7 +130,7 @@ function home() {
         ${action('demo', 'Namuna ko‘rish', 'quiet')}
         ${pagesMode && publicBot ? `<a class="button soft" href="https://t.me/${h(publicBot)}?startapp">Telegramda ochish ${icon('arrow')}</a>` : ''}
       </div>
-      ${pagesMode ? '<p class="caption">Maktublar shu brauzerda saqlanadi. Qisqa matnli xatni havola orqali yuborish mumkin.</p>' : ''}
+      ${pagesMode ? `<p class="caption">${document.documentElement.dataset.cloud === 'true' ? 'Matnli maktub Cloudflare’da saqlanadi va qisqa havola orqali ochiladi. Maktublaring ro‘yxati shu brauzerda saqlanadi.' : 'Maktublar shu brauzerda saqlanadi. Qisqa matnli xatni havola orqali yuborish mumkin.'}</p>` : ''}
     </div>
     <div class="hero-visual">${parcel('letter', true)}<span class="art-caption">Senga atab <span aria-hidden="true">♡</span></span></div>
   </section>
@@ -383,6 +383,7 @@ function shareButtons(letter, invite = false) {
   return `${pagesMode ? '<p class="caption">Havolani olgan odam maktub matnini ochishi mumkin.</p>' : ''}<div class="share-buttons">
     ${action('telegram', 'Telegramda ulashish ' + icon('arrow'), 'primary', `data-url="${h(share)}"`)}
     ${action('copy', 'Havolani nusxalash', 'soft', `data-url="${h(web)}"`)}
+    ${action('copy-label', '«Senga maktub bor 💌» matnini havolasi bilan nusxalash', 'soft', `data-url="${h(web)}"`)}
     ${action('native-share', 'Boshqa ilovaga yuborish', 'quiet', `data-url="${h(web)}" data-message="${h(text)}"`)}
   </div>`;
 }
@@ -622,6 +623,18 @@ async function currentRoute() {
     } catch (error) {
       if (ticket === rendering) trouble(error.message);
     }
+  } else if (pagesMode && /^#x\/[a-f0-9]{32}$/.test(hash)) {
+    screen = 'letter';
+    loading();
+    try {
+      const response = await fetch(`/api/shared-letters/${hash.slice(3)}`);
+      const letter = await response.json();
+      if (!response.ok) throw new Error(letter.error || 'Maktubni ochib bo‘lmadi.');
+      if (ticket === rendering) {
+        visibleLetter = { letter, mode: 'pages-link' };
+        letterIntro(letter, 'pages-link');
+      }
+    } catch (error) { if (ticket === rendering) trouble(error.message); }
   } else if (pagesMode && hash.startsWith('#xat=')) {
     screen = 'letter';
     try {
@@ -1060,6 +1073,17 @@ root.addEventListener('click', async event => {
       else window.open(url, '_blank', 'noopener,noreferrer');
       break;
     case 'copy': await copy(url); break;
+    case 'copy-label': {
+      try {
+        const label = 'Senga maktub bor 💌';
+        await navigator.clipboard.write([new ClipboardItem({
+          'text/html': new Blob([`<a href="${h(url)}">${label}</a>`], { type: 'text/html' }),
+          'text/plain': new Blob([`${label}\n${url}`], { type: 'text/plain' })
+        })]);
+        announce('Matnli havola nusxalandi. Uni chatga joylashing mumkin.');
+      } catch { await copy(url); }
+      break;
+    }
     case 'native-share':
       if (!navigator.share) await copy(url);
       else {
@@ -1156,7 +1180,7 @@ async function boot() {
     const start = tg?.initDataUnsafe?.start_param ||
       new URLSearchParams(location.search).get('tgWebAppStartParam');
     loading('Ilova tayyorlanyapti…');
-    if (pagesMode) pagesLetters = await import('./pages-letters.mjs');
+    if (pagesMode) pagesLetters = await import('./pages-letters.mjs?v=11');
     else {
       if (telegramMode && !telegramClient) telegramClient = await import('./telegram-api.mjs');
       session = await api('/api/session');

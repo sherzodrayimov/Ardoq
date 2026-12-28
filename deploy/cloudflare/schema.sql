@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS shared_letters (
+  id TEXT PRIMARY KEY,
+  body TEXT NOT NULL,
+  created INTEGER NOT NULL
+);

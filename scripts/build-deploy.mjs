@@ -35,7 +35,7 @@ if (target !== 'cloudflare') {
 }
 if (target !== 'telegram') {
   const bot = username ? ` data-bot="${username}"` : '';
-  const html = template.replace('<html lang="uz">', `<html lang="uz" data-mode="pages"${bot}>`)
+  const html = template.replace('<html lang="uz">', `<html lang="uz" data-mode="pages" data-cloud="true"${bot}>`)
     .replace(/^.*telegram-web-app\.js.*\n/m, '');
   await build('cloudflare', html, [...assetNames, 'pages-letters.mjs']);
   console.log('Cloudflare: static site built.');

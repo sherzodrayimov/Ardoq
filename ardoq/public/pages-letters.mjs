@@ -51,6 +51,17 @@ export async function savePagesLetter(draft) {
     music: cleanMusic(draft.music.trim()),
     created: Date.now()
   };
+  if (document.documentElement.dataset.cloud === 'true' && letter.answers.some(Boolean) && !letter.photo && !letter.voice && !letter.hotspots?.length) {
+    const sharedId = draft.requestKey.replaceAll('-', '');
+    const response = await fetch(`/api/shared-letters/${sharedId}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mood: letter.mood, theme: letter.theme, recipient: letter.recipient,
+        sender: letter.sender, answers: letter.answers, music: letter.music })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Maktubni serverda saqlab bo‘lmadi.');
+    letter.sharedUrl = result.url;
+  }
   await withLetters('readwrite', store => store.put(letter));
   return letter;
 }
@@ -85,6 +96,7 @@ function publicTextLetter(value) {
 }
 
 export function sharePagesLetter(letter, homeUrl) {
+  if (letter.sharedUrl) return letter.sharedUrl;
   if (letter.photo || letter.voice || letter.hotspots?.length) return '';
   const bytes = new TextEncoder().encode(JSON.stringify(publicTextLetter(letter)));
   const payload = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
