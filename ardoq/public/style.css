@@ -695,3 +695,13 @@ body { -webkit-font-smoothing: antialiased; }
   .chat-cover { grid-template-columns: minmax(0, 1fr); }
   .chat-decoration { display: none; }
 }
+
+.suggestions .suggestion { width: 100%; justify-content: flex-start; text-align: left; }
+@media (max-width: 600px) {
+  .hero-visual { min-height: 250px; }
+  .hero-visual .art-hero { width: min(76%, 300px); }
+  .quick-options { display: grid; grid-template-columns: 1fr; }
+  .quick-options .button { justify-content: flex-start; }
+}
+
+.writer-paper .lede + .caption { margin: 0 0 18px; }

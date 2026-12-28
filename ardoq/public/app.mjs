@@ -1,4 +1,4 @@
-import { brand, moods, themes, formalExamples, friendlyThanks, sampleLetters } from './content.mjs?v=10';
+import { brand, moods, themes, formalExamples, friendlyThanks, sampleLetters } from './content.mjs?v=12';
 
 const root = document.querySelector('#app');
 const toast = document.querySelector('#toast');
@@ -130,7 +130,7 @@ function home() {
         ${action('demo', 'Namuna ko‘rish', 'quiet')}
         ${pagesMode && publicBot ? `<a class="button soft" href="https://t.me/${h(publicBot)}?startapp">Telegramda ochish ${icon('arrow')}</a>` : ''}
       </div>
-      ${pagesMode ? `<p class="caption">${document.documentElement.dataset.cloud === 'true' ? 'Matnli maktub Cloudflare’da saqlanadi va qisqa havola orqali ochiladi. Maktublaring ro‘yxati shu brauzerda saqlanadi.' : 'Maktublar shu brauzerda saqlanadi. Qisqa matnli xatni havola orqali yuborish mumkin.'}</p>` : ''}
+      ${pagesMode ? `<p class="caption">${document.documentElement.dataset.cloud === 'true' ? 'Matnli maktubni qisqa havola orqali yuborasan, havolasi bor har kim uni o‘qiy oladi. Surat yoki ovoz qo‘shilgan maktub faqat shu brauzerda qoladi.' : 'Maktublar shu brauzerda saqlanadi. Qisqa matnli xatni havola orqali yuborish mumkin.'}</p>` : ''}
     </div>
     <div class="hero-visual">${parcel('letter', true)}<span class="art-caption">Senga atab <span aria-hidden="true">♡</span></span></div>
   </section>
@@ -300,7 +300,7 @@ function writer() {
   if (step === 0) {
     fields = `<h1>${telegramMode && draft.mood === 'memory' ? 'Bu esdalik kim uchun?' : mood.to}</h1><p class="lede">Unga odatda qanday murojaat qilsang, xatni ham shunday boshla.</p>
       ${field('recipient', 'Kimga', draft.recipient, mood.example, 70, 'required autocomplete="off"')}
-      ${field('sender', 'Kimdan (ixtiyoriy)', draft.sender, 'Isming yoki imzo sifatida yozmoqchi bo‘lgan so‘zing', 70, 'autocomplete="off"')}
+      ${field('sender', 'Kimdan (ixtiyoriy)', draft.sender, 'Isming yoki imzong', 70, 'autocomplete="off"')}
       <fieldset class="tone-choice"><legend>Maktubda qanday murojaat qilasan?</legend>
         ${[['sen', 'Sen', 'Do‘st yoki yaqin inson'], ['siz', 'Siz', 'Ota-ona, ustoz yoki kattalar']].map(([value, label, hint]) => `<label><input type="radio" name="tone" value="${value}" ${draft.tone === value ? 'checked' : ''}><span><strong>${label}</strong><small>${hint}</small></span></label>`).join('')}
       </fieldset>`;
@@ -314,6 +314,7 @@ function writer() {
       ${mood.prompts.map(([question], index) => textarea(`answer-${index}`, question, draft.answers[index], helps[index], 1600)).join('')}`;
   } else if (step === 2) {
     fields = `<h1>Maktubni bezat</h1><p class="lede">U yoqtirgan rangni tanla. ${telegramMode ? 'Istasang, qo‘shiq havolasini qo‘sh.' : 'Istasang, birga tushgan suratingni yoki ovozli salomingni qo‘sh.'}</p>
+      ${pagesMode ? '<p class="caption">Surat yoki ovoz qo‘shilgan maktubni havola orqali yuborib bo‘lmaydi, u faqat shu brauzerda saqlanadi.</p>' : ''}
       <fieldset class="themes"><legend>Ranglar</legend>
         ${themeChoices[draft.mood].map(key => `<label class="theme-option">
           <input type="radio" name="theme" value="${key}" ${draft.theme === key ? 'checked' : ''}>
@@ -323,7 +324,7 @@ function writer() {
       <div id="theme-preview" class="theme-postcard theme-${draft.theme}" aria-hidden="true"><span>✧</span><div><small>Maktub muqovasi</small><strong>${h(draft.recipient.trim())} uchun</strong></div></div>
       ${telegramMode ? '' : mediaEditor(draft, draft.mood === 'memory')}
       ${draft.mood === 'memory' && draft.photo ? hotspotEditor() : ''}
-      ${field('music', 'Qo‘shiq havolasi (ixtiyoriy)', draft.music, 'YouTube, Spotify yoki boshqa https:// havola', 500, 'type="url" inputmode="url"')}
+      ${field('music', 'Qo‘shiq havolasi (ixtiyoriy)', draft.music, 'https:// bilan boshlanadigan havola', 500, 'type="url" inputmode="url"')}
       ${draft.mood === 'birthday' && !pagesMode ? `<label class="check"><input type="checkbox" name="group" ${draft.group ? 'checked' : ''}>
         Do‘stlarni ham tilak qo‘shishga taklif qilaman</label>` : ''}`;
   } else {
@@ -334,7 +335,9 @@ function writer() {
         ${parcel(draft.mood === 'birthday' ? 'gift' : 'letter')}
         <p>${h(draft.recipient)} uchun</p>${action('preview', 'Maktubni sinab ochish', 'soft')}
       </div>
-      ${pagesMode ? '' : '<p class="caption">Havolaga ega odam maktubni ochishi mumkin.</p>'}`;
+      <p class="caption">${!pagesMode ? 'Havolaga ega odam maktubni ochishi mumkin.' : draft.photo || draft.voice
+        ? 'Bu maktubda surat yoki ovoz bor, shuning uchun uni havola orqali yuborib bo‘lmaydi.'
+        : 'Havolasi bor har kim maktubni o‘qiy oladi.'}</p>`;
   }
   render(`<section class="interior compose-view">
     <div class="interior-top">${action('back', icon('back') + ' Orqaga', 'quiet')}<span class="mood-pill color-${mood.color}">${mood.icon} ${mood.name}</span></div>
@@ -506,7 +509,7 @@ function loading(message = 'Maktub ochilyapti…') {
 
 function trouble(message) {
   render(`<section class="interior status-view"><span class="loading-mark" aria-hidden="true">♡</span>
-    <h1>Bir oz kutib qoldik</h1><p>${h(message)}</p>${action('retry', 'Qayta urinish')}${action('home', 'Bosh sahifa', 'quiet')}</section>`);
+    <h1>Nimadir xato ketdi</h1><p>${h(message)}</p>${action('retry', 'Qayta urinish')}${action('home', 'Bosh sahifa', 'quiet')}</section>`);
 }
 
 function library(rows) {
@@ -1180,7 +1183,7 @@ async function boot() {
     const start = tg?.initDataUnsafe?.start_param ||
       new URLSearchParams(location.search).get('tgWebAppStartParam');
     loading('Ilova tayyorlanyapti…');
-    if (pagesMode) pagesLetters = await import('./pages-letters.mjs?v=11');
+    if (pagesMode) pagesLetters = await import('./pages-letters.mjs?v=12');
     else {
       if (telegramMode && !telegramClient) telegramClient = await import('./telegram-api.mjs');
       session = await api('/api/session');

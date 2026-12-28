@@ -20,7 +20,7 @@ export const moods = {
     name: 'Minnatdorlik', title: 'Rahmat aytish', icon: '🤍', color: 'ochre',
     detail: 'Qadrlagan bir yaxshiligini eslab, rahmat ayt.',
     intro: 'Anchadan beri rahmat aytgim kelardi. Shu maktubni shuning uchun yozdim.',
-    reply: 'Men ham javob yozaman', to: 'Kimga rahmat aytmoqchisan?', example: 'Masalan, Onajon',
+    reply: 'Javob yozish', to: 'Kimga rahmat aytmoqchisan?', example: 'Masalan, Onajon',
     prompts: [
       ['Nima uchun rahmat aytging keladi?', 'Menga dalda berganingiz uchun rahmat.'],
       ['Uning qaysi yaxshiligi yodingda qolgan?', 'O‘sha kuni gaplarimni sabr bilan tinglaganingiz hali ham esimda.'],
@@ -31,10 +31,10 @@ export const moods = {
     name: 'Sevgi', title: 'Sevgi izhori', icon: '💗', color: 'rose',
     detail: 'Uning yonida nimalarni his qilishingni yoz.',
     intro: 'Yuzma-yuz aytishga uyalgan gaplarimni shu maktubga yozdim.',
-    reply: 'Men ham javob yozaman', to: 'Bu izhor kimga atalgan?', example: 'Masalan, Sevinch',
+    reply: 'Javob yozish', to: 'Bu izhor kimga atalgan?', example: 'Masalan, Sevinch',
     prompts: [
       ['Uni birinchi ko‘rganingda nimalarni his qilganding?', 'Seni birinchi ko‘rganimda…', 'Ilk uchrashuv'],
-      ['Unda senga nima yoqadi?', 'Senda menga eng yoqadigan narsa…', 'Sen haqingda'],
+      ['Uning nimasi senga yoqadi?', 'Senda menga eng yoqadigan narsa…', 'Sen haqingda'],
       ['Birga o‘tgan qaysi lahzani eslaysan?', 'Sen bilan bog‘liq eng yaxshi xotiram…', 'Bizning lahzamiz'],
       ['Unga aslida nima demoqchisan?', 'Bularni yozdim, chunki sen men uchun alohida insonsan.', 'Aytmoqchi bo‘lganim']
     ]
@@ -66,7 +66,7 @@ export const moods = {
     intro: 'O‘tgan yildan bir xotira, yangi yil uchun bir tilak.',
     reply: 'Men ham tilak yozmoqchiman', to: 'Bu tilak kimga atalgan?', example: 'Masalan, Umida',
     prompts: [
-      ['Bu yil uchun qanday minnatdorlik bildirmoqchisan?', 'Bu yil yonimda bo‘lganing uchun rahmat.', 'Shu yil'],
+      ['Bu yil uchun unga nima deb rahmat aytasan?', 'Bu yil yonimda bo‘lganing uchun rahmat.', 'Shu yil'],
       ['Bu yil birga o‘tgan qaysi lahzani eslaysan?', 'Yozda kechgacha hovlida gaplashib o‘tirganimiz esimda.', 'Bir xotira'],
       ['Yangi yil uchun qanday tilaging bor?', 'Yangi yilda ko‘ngling xotirjam, kunlaring yorug‘ bo‘lsin.', 'Yangi yilga tilak']
     ]
@@ -75,9 +75,9 @@ export const moods = {
     name: 'Ichimdagi gap', title: 'Ko‘nglimdagi gap', icon: '💬', color: 'sand',
     detail: 'Aytilmay qolgan gapingni maktubga yoz.',
     intro: 'Anchadan beri aytmoqchi bo‘lgan gapimni yozdim.',
-    reply: 'Men ham javob yozaman', to: 'Bu maktub kim uchun?', example: 'Masalan, Oybek',
+    reply: 'Javob yozish', to: 'Bu maktub kim uchun?', example: 'Masalan, Oybek',
     prompts: [
-      ['Xatingni qanday boshlamoqchisan?', 'Buni aytishning yaxshi fursatini kutib yurdim…'],
+      ['Maktubingni qanday boshlamoqchisan?', 'Buni aytishning yaxshi fursatini kutib yurdim…'],
       ['U inson nimani bilishini istaysan?', 'Bilishingni istaganim shuki…']
     ]
   },
