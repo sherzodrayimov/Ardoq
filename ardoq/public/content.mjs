@@ -4,13 +4,11 @@ export const brand = {
   tagline: 'Qadrli insoningga yurakdan yoz.'
 };
 
-export const year = new Date().getFullYear();
-
 export const moods = {
   apology: {
     name: 'Kechirim', title: 'Kechirim so‘rash', icon: '🕊️', color: 'lilac',
     detail: 'Nimadan afsusda ekaningni ayt.',
-    intro: 'Senga aytishim kerak bo‘lgan bir gap bor.',
+    intro: 'Bu maktubni uzr so‘rash uchun yozdim.',
     reply: 'Javob yozish', to: 'Kimdan kechirim so‘ramoqchisan?', example: 'Masalan, Aziz',
     prompts: [
       ['Nima uchun uzr so‘rayapsan?', 'Seni xafa qilganimni tushundim…'],
@@ -31,8 +29,8 @@ export const moods = {
   },
   love: {
     name: 'Sevgi', title: 'Sevgi izhori', icon: '💗', color: 'rose',
-    detail: 'Nega u sen uchun azizligini o‘z so‘zlaring bilan ayt.',
-    intro: 'Senga atab ko‘nglimdagilarni yozdim.',
+    detail: 'Uning yonida nimalarni his qilishingni yoz.',
+    intro: 'Yuzma-yuz aytishga uyalgan gaplarimni shu maktubga yozdim.',
     reply: 'Men ham javob yozaman', to: 'Bu izhor kimga atalgan?', example: 'Masalan, Sevinch',
     prompts: [
       ['Uni birinchi ko‘rganingda nimalarni his qilganding?', 'Seni birinchi ko‘rganimda…', 'Ilk uchrashuv'],
@@ -44,7 +42,7 @@ export const moods = {
   birthday: {
     name: 'Tug‘ilgan kun', title: 'Tug‘ilgan kun tabrigi', icon: '🎁', color: 'peach',
     detail: 'Birga kulgan bir kunni esla va unga tilak yoz.',
-    intro: 'Bugun sening kuning! Senga atab kichik sovg‘a tayyorladim.',
+    intro: 'Tug‘ilgan kun uchun bir tilak va bir esdalik.',
     reply: 'Tilagingga javob yozish', to: 'Kimning tug‘ilgan kuni?', example: 'Masalan, Diyor',
     prompts: [
       ['Tug‘ilgan kun uchun tilaging qanday?', 'Tug‘ilgan kuning muborak! Ko‘nglingga yaqin orzularing amalga oshsin…', 'Tilak'],
@@ -55,7 +53,7 @@ export const moods = {
   miss: {
     name: 'Sog‘inch', title: 'Sog‘inch maktubi', icon: '🥹', color: 'blue',
     detail: 'Bugun senga uni nima eslatganini yoz.',
-    intro: 'Bugun bir lahza menga seni eslatdi.',
+    intro: 'Bugun eski bir xotira yodimga tushdi. Shundan keyin shu maktubni yozdim.',
     reply: 'Men ham senga yozmoqchiman', to: 'Kimni sog‘inding?', example: 'Masalan, Dilnoza',
     prompts: [
       ['Bugun senga uni nima eslatdi?', 'Bugun tanish qo‘shiqni eshitib, seni o‘yladim…'],
@@ -65,18 +63,18 @@ export const moods = {
   newyear: {
     name: 'Yangi yil', title: 'Yangi yil tabrigi', icon: '✨', color: 'sage',
     detail: 'Shu yildan bir xotirani esla va kelasi yilga tilak yoz.',
-    intro: 'Yil tugashidan oldin senga aytadigan bir gapim bor.',
+    intro: 'O‘tgan yildan bir xotira, yangi yil uchun bir tilak.',
     reply: 'Men ham tilak yozmoqchiman', to: 'Bu tilak kimga atalgan?', example: 'Masalan, Umida',
     prompts: [
-      ['Bu yil unga nima demoqchi bo‘lding?', 'Bu yil yonimda bo‘lganing uchun rahmat.', 'Shu yil'],
-      ['Bu yil birga o‘tgan qaysi lahzani eslaysan?', 'Bu yilgi eng yaxshi xotiralarimdan biri — sen bilan.', 'Bir xotira'],
+      ['Bu yil uchun qanday minnatdorlik bildirmoqchisan?', 'Bu yil yonimda bo‘lganing uchun rahmat.', 'Shu yil'],
+      ['Bu yil birga o‘tgan qaysi lahzani eslaysan?', 'Yozda kechgacha hovlida gaplashib o‘tirganimiz esimda.', 'Bir xotira'],
       ['Yangi yil uchun qanday tilaging bor?', 'Yangi yilda ko‘ngling xotirjam, kunlaring yorug‘ bo‘lsin.', 'Yangi yilga tilak']
     ]
   },
   secret: {
     name: 'Ichimdagi gap', title: 'Ko‘nglimdagi gap', icon: '💬', color: 'sand',
     detail: 'Aytilmay qolgan gapingni maktubga yoz.',
-    intro: 'Bir muddat ichimda yurgan gapni senga yozdim.',
+    intro: 'Anchadan beri aytmoqchi bo‘lgan gapimni yozdim.',
     reply: 'Men ham javob yozaman', to: 'Bu maktub kim uchun?', example: 'Masalan, Oybek',
     prompts: [
       ['Xatingni qanday boshlamoqchisan?', 'Buni aytishning yaxshi fursatini kutib yurdim…'],
@@ -85,8 +83,8 @@ export const moods = {
   },
   memory: {
     name: 'Esdalik', title: 'Suratli esdalik', icon: '📸', color: 'lilac',
-    detail: 'Birga tushgan suratga o‘sha kundan esdalik gaplarni yashir.',
-    intro: 'Bizning suratimizga bir nechta gap yashirdim. Topib ko‘rasanmi?',
+    detail: 'Bir surat tanla va o‘sha kundan esda qolgan gaplarni unga yashir.',
+    intro: 'Bu maktubda ikkimizga tanish bir xotira bor.',
     reply: 'Men ham bir lahzani eslamoqchiman', to: 'Bu xotira kim uchun?', example: 'Masalan, Kamola',
     prompts: [['O‘sha kun haqida nima demoqchisan?', 'Shu kuni juda ko‘p kulganmiz…']]
   }
@@ -100,10 +98,22 @@ export const themes = {
   candle: { label: 'Zarrin', color: '#e5b77b' }
 };
 
-export const suggestions = {
-  apology: ['Seni xafa qilganimni tushundim…', 'O‘sha vaziyatda boshqacha yo‘l tutishim kerak edi…', 'Javob berishga vaqt kerak bo‘lsa, tushunaman.'],
-  newyear: ['Bu yil men bilan bo‘lganing uchun rahmat.', 'Bu yil seni xafa qilgan bo‘lsam, kechir.', 'Yangi yilda ham hayotimda bo‘lishingni xohlayman.', 'Bu yilgi eng yaxshi xotiram — sen bilan.', `${year + 1}-yilda senga tilagim bor.`]
+export const formalExamples = {
+  apology: ['Kecha gapingizni bo‘lganim uchun uzr so‘rayman.', 'Avval gaplaringizni oxirigacha eshitishim kerak edi.', 'Tayyor bo‘lganingizda, gaplashib olsak xursand bo‘lardim.'],
+  thanks: ['Qiyin kunimda menga dalda berganingiz uchun rahmat.', 'O‘sha kuni gaplarimni sabr bilan tinglaganingiz hali ham esimda.', 'Menga ko‘rsatgan mehringizni juda qadrlayman.'],
+  love: ['Ilk uchrashuvimizda gapimiz tugamay qolgandi. Uyga qaytayotib ham suhbatimiz haqida o‘yladim.', 'Yoningizda o‘zimni erkin his qilaman.', 'Yomg‘irda bir soyabon ostida uyga qaytganimiz esimda.', 'Oddiy kunlarimni ham siz bilan o‘tkazgim keladi.'],
+  birthday: ['Tug‘ilgan kuningiz muborak! Sizga sog‘lik va xotirjam kunlar tilayman.', 'Menga velosiped haydashni o‘rgatgan kuningiz hali ham esimda.', 'Yakshanba kuni birga nonushta qilaylik. Bu safar choyni men damlayman.'],
+  miss: ['Bugun siz damlaydigan choyning hidi esimga tushdi. Sizni sog‘indim.', 'Ko‘rishganimizda yoningizda o‘tirib, uzoq gaplashgim keladi.'],
+  newyear: ['Bu yil yonimda bo‘lganingiz uchun rahmat.', 'Yozda hovlida birga choy ichib, kechgacha gaplashganimiz esimda.', 'Yangi yilda sog‘-salomat bo‘ling. Yaqinlaringiz bilan ko‘p yaxshi kunlar o‘tkazishingizni tilayman.'],
+  secret: ['Anchadan beri sizga bir gap aytmoqchi edim.', 'O‘sha kuni menga ishonganingiz o‘zimga bo‘lgan ishonchimni qaytardi.'],
+  memory: ['Bu suratni ko‘rsam, o‘sha kungi kulgingiz esimga tushadi.']
 };
+
+export const friendlyThanks = [
+  'Qiyin kunimda yonimda bo‘lganing uchun rahmat.',
+  'O‘sha kuni gaplarimni shoshirmay tinglaganingni hali ham eslayman.',
+  'Do‘stligimizni juda qadrlayman.'
+];
 
 export const sampleLetters = {
   apology: {
@@ -157,7 +167,7 @@ export const sampleLetters = {
     intro: 'Ustoz, yil yakunida sizga rahmat aytib, bir tilak yozgim keldi.',
     answers: [
       'Bu yil menga bergan darslaringiz va sabringiz uchun rahmat.',
-      'Birinchi inshomni qayta yozayotganimda, nimalar o‘xshaganini birma-bir aytib bergandingiz. O‘shandan keyin yozishdan kamroq qo‘rqadigan bo‘ldim.',
+      'Birinchi inshomni qayta yozayotganimda, qaysi fikrlarim yaxshi chiqqanini birma-bir aytib bergandingiz. O‘shandan keyin yozishga dadilroq kirishdim.',
       'Yangi yilda sog‘ligingiz mustahkam bo‘lsin. Oila a’zolaringiz bilan ko‘proq xotirjam kunlar o‘tkazishingizni tilayman.'
     ]
   },

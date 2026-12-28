@@ -1,4 +1,4 @@
-import { brand, moods, themes, year, suggestions, sampleLetters } from './content.mjs?v=3';
+import { brand, moods, themes, formalExamples, friendlyThanks, sampleLetters } from './content.mjs?v=10';
 
 const root = document.querySelector('#app');
 const toast = document.querySelector('#toast');
@@ -15,7 +15,7 @@ const themeChoices = {
   miss: ['dusk', 'garden', 'pearl'], newyear: ['garden', 'candle', 'dusk'],
   secret: ['petal', 'dusk', 'pearl'], memory: ['pearl', 'garden', 'petal']
 };
-const stepNames = ['Kimga?', 'Gaplaring', 'Ko‘rinishi', 'Ko‘rib chiqish'];
+const stepNames = ['Kimga?', 'Maktub matni', 'Bezak', 'Ko‘rib chiqish'];
 const idPattern = telegramMode ? /^[a-f0-9]{32}$/ : /^[A-Za-z0-9_-]{24}$/;
 let session;
 let pagesLetters;
@@ -114,7 +114,7 @@ function home() {
     <article class="mood-card color-${mood.color}">
       <button type="button" class="mood-compose" data-act="compose" data-mood="${key}">
         <span class="mood-icon" aria-hidden="true">${moodSymbols[key]}</span>
-        <span class="mood-copy"><span class="mood-title">${telegramMode && key === 'memory' ? 'Esdalik maktubi' : mood.title}</span><span class="mood-description">${telegramMode && key === 'memory' ? 'Birga o‘tgan eng yaqin xotirangni yoz.' : mood.detail}</span></span>
+        <span class="mood-copy"><span class="mood-title">${telegramMode && key === 'memory' ? 'Esdalik maktubi' : mood.title}</span><span class="mood-description">${telegramMode && key === 'memory' ? 'Birga o‘tgan, hali ham yodingda qolgan kun haqida yoz.' : mood.detail}</span></span>
         <span class="card-arrow" aria-hidden="true">↗</span>
       </button>
       ${action('demo', 'Namunani ko‘rish ' + icon('right'), 'tiny mood-sample', `data-mood="${key}" aria-label="${mood.name} mavzusidagi namunani ko‘rish"`)}
@@ -124,7 +124,7 @@ function home() {
     <div class="hero-copy">
       <p class="eyebrow"><span aria-hidden="true">✦</span> XAT, TABRIK VA IZHOR</p>
       <h1>Yaqiningga<br><em>yurakdan yoz.</em></h1>
-      <p>Rahmat, sog‘inch yoki bir iliq tilak. Yuragingdagi so‘zlarni u uchun maktubga aylantir.</p>
+      <p>Onangga rahmat ayt, do‘stingga tilak yoz yoki anchadan beri aytolmay yurgan gapingni maktubga tushir.</p>
       <div class="hero-actions">
         ${action('pick', 'Maktub yozish ' + icon('right'))}
         ${action('demo', 'Namuna ko‘rish', 'quiet')}
@@ -136,20 +136,28 @@ function home() {
   </section>
   <button type="button" class="season" data-act="compose" data-mood="newyear">
     <span class="season-icon" aria-hidden="true">✧</span>
-    <span><span class="season-label">YANGI YIL MAKTUBI</span><span class="season-title">${year}-yilni iliq tilak bilan kuzat.</span></span>
+    <span><span class="season-label">YANGI YIL MAKTUBI</span><span class="season-title">Bir xotirani esla, yangi yilga tilak yoz.</span></span>
     <span class="season-arrow" aria-hidden="true">↗</span>
   </button>
   <section id="moods" class="mood-section" aria-labelledby="mood-heading">
     <div class="section-intro">
       <h2 id="mood-heading">Maktubing nimadan boshlanadi?</h2>
-      <p id="mood-hint">Har bir tuyg‘uga bir maktub. O‘zingga yaqinini tanla.</p>
+      <p id="mood-hint">Mavzuni tanla yoki tayyor maktub namunasini och.</p>
     </div>
     <div id="mood-track" class="mood-track" role="region" aria-label="Maktub mavzulari" tabindex="0" aria-describedby="mood-hint">${cards}</div>
     <div class="swipe-guide" aria-hidden="true"><span>Yon tomonga sur</span><span class="swipe-meter"><span id="swipe-progress"></span></span><span>${Object.keys(moods).length} mavzu</span></div>
   </section>
+  <section class="quick-start" aria-labelledby="quick-start-title">
+    <h2 id="quick-start-title">Kimning ko‘nglini ko‘tarmoqchisan?</h2>
+    <div class="quick-options">
+      ${action('compose', '<span aria-hidden="true">♡</span> Onajonga rahmat', 'soft', 'data-mood="thanks" data-tone="siz" data-recipient="Onajon"')}
+      ${action('compose', '<span aria-hidden="true">✧</span> Otajonga tabrik', 'soft', 'data-mood="birthday" data-tone="siz" data-recipient="Otajon"')}
+      ${action('compose', '<span aria-hidden="true">☾</span> Do‘stga sog‘inch xati', 'soft', 'data-mood="miss" data-tone="sen"')}
+    </div>
+  </section>
   <a class="chat-entry" data-nav="chat-stats" href="${pageUrl('/#suhbat')}">
     <span class="chat-entry-icon" aria-hidden="true">◌</span>
-    <span><strong>Suhbatnoma</strong><span>Yozishmalaring tarixini Telegram arxivi orqali ko‘r.</span></span>
+    <span><strong>Suhbatnoma</strong><span>Birinchi xabardan eng faol kunlargacha. Telegram arxivini ochib, yozishmalaring tarixini ko‘r.</span></span>
     ${icon('right')}
   </a>`, 'home-shell');
   enableMouseDrag(document.getElementById('mood-track'));
@@ -204,17 +212,18 @@ function enableMouseDrag(track) {
   }, { capture: true });
 }
 
-function baseDraft(mood, parent, recipient) {
+function baseDraft(mood, parent, recipient, tone) {
   return {
     mood, parent: parent || '', theme: themeChoices[mood][0], recipient: recipient || '',
     sender: '', answers: [], music: '', photo: '', voice: '', group: false, hotspots: [], step: 0,
+    tone: tone || (mood === 'thanks' ? 'siz' : 'sen'),
     requestKey: crypto.randomUUID()
   };
 }
 
-function compose(mood, parent = '', recipient = '') {
+function compose(mood, parent = '', recipient = '', tone = '') {
   if (!Object.hasOwn(moods, mood)) return;
-  draft = baseDraft(mood, parent, recipient);
+  draft = baseDraft(mood, parent, recipient, tone);
   pendingSpot = null;
   if (screen !== 'write') navigate('/#yozish');
   else writer();
@@ -278,6 +287,12 @@ function hotspotEditor() {
   </div>`;
 }
 
+function starterLines() {
+  if (draft.tone === 'siz') return formalExamples[draft.mood];
+  if (draft.mood === 'thanks') return friendlyThanks;
+  return moods[draft.mood].prompts.map(([, example]) => example);
+}
+
 function writer() {
   const mood = moods[draft.mood];
   const step = draft.step;
@@ -285,15 +300,18 @@ function writer() {
   if (step === 0) {
     fields = `<h1>${telegramMode && draft.mood === 'memory' ? 'Bu esdalik kim uchun?' : mood.to}</h1><p class="lede">Unga odatda qanday murojaat qilsang, xatni ham shunday boshla.</p>
       ${field('recipient', 'Kimga', draft.recipient, mood.example, 70, 'required autocomplete="off"')}
-      ${field('sender', 'Kimdan (ixtiyoriy)', draft.sender, 'Isming yoki u seni chaqiradigan so‘z', 70, 'autocomplete="off"')}`;
+      ${field('sender', 'Kimdan (ixtiyoriy)', draft.sender, 'Isming yoki imzo sifatida yozmoqchi bo‘lgan so‘zing', 70, 'autocomplete="off"')}
+      <fieldset class="tone-choice"><legend>Maktubda qanday murojaat qilasan?</legend>
+        ${[['sen', 'Sen', 'Do‘st yoki yaqin inson'], ['siz', 'Siz', 'Ota-ona, ustoz yoki kattalar']].map(([value, label, hint]) => `<label><input type="radio" name="tone" value="${value}" ${draft.tone === value ? 'checked' : ''}><span><strong>${label}</strong><small>${hint}</small></span></label>`).join('')}
+      </fieldset>`;
   } else if (step === 1) {
-    const helps = suggestions[draft.mood] || mood.prompts.map(prompt => prompt[1]);
-    fields = `<h1>Ko‘nglingdagini yoz</h1><p class="lede">O‘zingga yaqin savoldan boshla. Istasang, qolganlarini bo‘sh qoldir.</p>
+    const helps = starterLines();
+    fields = `<h1>Ko‘nglingdagini yoz</h1><p class="lede">Bir savoldan boshla. Xohlasang, namunani tanlab, uni o‘z so‘zlaring bilan davom ettir.</p>
       <details class="suggestions" ${draft.answers.some(Boolean) ? '' : 'open'}>
         <summary>Nimadan boshlashni bilmayapsanmi?</summary>
         <div>${helps.map((sentence, index) => action('suggest', h(sentence), 'suggestion', `data-index="${index}"`)).join('')}</div>
       </details>
-      ${mood.prompts.map(([question, sample], index) => textarea(`answer-${index}`, question, draft.answers[index], sample, 1600)).join('')}`;
+      ${mood.prompts.map(([question], index) => textarea(`answer-${index}`, question, draft.answers[index], helps[index], 1600)).join('')}`;
   } else if (step === 2) {
     fields = `<h1>Maktubni bezat</h1><p class="lede">U yoqtirgan rangni tanla. ${telegramMode ? 'Istasang, qo‘shiq havolasini qo‘sh.' : 'Istasang, birga tushgan suratingni yoki ovozli salomingni qo‘sh.'}</p>
       <fieldset class="themes"><legend>Ranglar</legend>
@@ -302,6 +320,7 @@ function writer() {
           <span class="theme-swatch theme-${key}" style="--swatch:${themes[key].color}">♡</span><span>${themes[key].label}</span>
         </label>`).join('')}
       </fieldset>
+      <div id="theme-preview" class="theme-postcard theme-${draft.theme}" aria-hidden="true"><span>✧</span><div><small>Maktub muqovasi</small><strong>${h(draft.recipient.trim())} uchun</strong></div></div>
       ${telegramMode ? '' : mediaEditor(draft, draft.mood === 'memory')}
       ${draft.mood === 'memory' && draft.photo ? hotspotEditor() : ''}
       ${field('music', 'Qo‘shiq havolasi (ixtiyoriy)', draft.music, 'YouTube, Spotify yoki boshqa https:// havola', 500, 'type="url" inputmode="url"')}
@@ -322,7 +341,7 @@ function writer() {
     <ol class="steps" aria-label="Maktub bosqichlari">
       ${stepNames.map((name, index) => `<li class="${index <= step ? 'done' : ''}" ${index === step ? 'aria-current="step"' : ''}><span></span>${name}</li>`).join('')}
     </ol>
-    <form class="form-panel" id="writer">
+    <form class="form-panel writer-paper color-${mood.color}" id="writer">
       ${fields}<p class="error" id="form-error" aria-live="polite"></p>
       <button class="button primary" type="submit">${step < 3 ? 'Davom etish' : pagesMode ? 'Maktubni saqlash' : 'Havola yaratish'} ${icon('right')}</button>
     </form>
@@ -386,7 +405,7 @@ function success(letter) {
 
 function letterIntro(letter, mode) {
   const mood = moods[letter.mood];
-  const title = letter.title || (letter.mood === 'birthday' ? 'Bugun sening kuning!' : `${letter.recipient} uchun maktub`);
+  const title = letter.title || (letter.mood === 'birthday' ? `${letter.recipient} uchun tabrik` : `${letter.recipient} uchun maktub`);
   const button = letter.mood === 'birthday' ? 'Sovg‘ani ochish' : 'Maktubni ochish';
   render(`<section class="letter-intro theme-${letter.theme}">
     <div class="interior-top">${action('back', icon('back') + (mode === 'preview' ? ' Tahrirlash' : ' Orqaga'), 'quiet')}
@@ -444,13 +463,14 @@ function readLetter(first = false) {
       ${letter.mood !== 'birthday' ? attachments(letter, memory) : ''}
       ${canAdvance ? `<div class="advance">
         ${action('reveal-next', (letter.mood === 'birthday' ? 'Sovg‘aning keyingi qismi' : 'Keyingi sahifa') + icon('right'), 'soft')}
-        <span>${revealIndex} / ${total}</span></div>` : ''}
+        <span>${revealIndex} / ${total}</span>${action('reveal-all', 'Hammasini ochish', 'quiet')}</div>` : ''}
       ${letter.sender ? `<p class="signature">Mehr bilan,<br><em>${h(letter.sender)}</em></p>` : ''}
     </article>
     <div class="reader-actions">
     ${mode === 'demo' ? action('compose', 'Shu mavzuda yozish ' + icon('right'), 'primary', `data-mood="${letter.mood}"`) : ''}
     ${mode === 'pages-link' ? action('pick', 'O‘z maktubimni yozaman ' + icon('right')) : ''}
     ${mode === 'preview' ? action('back', 'Muharrirga qaytish', 'soft') : ''}
+    ${!canAdvance && mode !== 'preview' && notes.length ? action('download-letter', 'Maktub matnini yuklab olish', 'soft') : ''}
     ${mode === 'shared' && !letter.isOwner
       ? `${action('reply', mood.reply + icon('right'))}
         ${letter.mood === 'apology' ? action('pause', 'Menga vaqt kerak', 'soft') : ''}
@@ -490,9 +510,9 @@ function trouble(message) {
 
 function library(rows) {
   const format = new Intl.DateTimeFormat('uz-Latn', { day: 'numeric', month: 'long', year: 'numeric' });
-  const cards = rows.map(row => `<li class="saved-item">
+  const cards = rows.map(row => `<li class="saved-item color-${moods[row.mood].color}" data-library-mood="${row.mood}" data-created="${row.created}">
     <div class="saved-head"><span class="mood-icon color-${moods[row.mood].color}" aria-hidden="true">${moods[row.mood].icon}</span>
-      <div><h2><a href="${pageUrl(`/l/${row.id}`)}" data-open="${row.id}">${h(row.recipient)} uchun ${icon('arrow')}</a></h2>
+      <div><h2><a href="${pageUrl(`/l/${row.id}`)}" data-open="${row.id}"><span>${h(row.recipient)}</span> uchun ${icon('arrow')}</a></h2>
         <p>${moods[row.mood].name} · ${format.format(row.created)}</p></div>
       ${action('delete', 'O‘chirish', 'tiny', `data-id="${row.id}"`)}
     </div>
@@ -502,9 +522,40 @@ function library(rows) {
       `<a href="${pageUrl(`/l/${reply.id}`)}" data-open="${reply.id}">${reply.sender ? h(reply.sender) + 'dan javob' : 'Kelgan maktub'} ${icon('arrow')}</a>`).join('')}</div>` : ''}
   </li>`).join('');
   render(`<section class="interior library-view"><div class="interior-top">${action('home', icon('back') + ' Bosh sahifa', 'quiet')}</div>
-    <h1>Maktublarim</h1><p class="lede">${pagesMode ? 'Shu brauzerda saqlagan maktublaring.' : 'Yozgan maktublaring, kelgan javoblar va qo‘shilgan tilaklar shu yerda.'}</p>
-    ${rows.length ? `<ul class="saved-list">${cards}</ul>` : `<div class="form-panel empty"><span aria-hidden="true">♡</span><p>Hali maktub yozilmagan.</p>${action('pick', 'Birinchi maktubimni yozaman')}</div>`}
+    <div class="library-cover"><div><h1>Maktublarim</h1><p>${pagesMode ? 'Shu brauzerda saqlagan maktublaring.' : 'Yozgan maktublaring, kelgan javoblar va qo‘shilgan tilaklar shu yerda.'}</p></div><span aria-hidden="true">✉</span></div>
+    ${rows.length ? `<div class="library-tools">
+      <label>Qidirish<input type="search" id="library-search" placeholder="Kimga yozgan eding?"></label>
+      <label>Mavzu<select id="library-mood"><option value="">Barcha mavzular</option>${Object.entries(moods).filter(([key]) => rows.some(row => row.mood === key)).map(([key, mood]) => `<option value="${key}">${mood.name}</option>`).join('')}</select></label>
+      <label>Tartib<select id="library-order"><option value="new">Eng yangilari</option><option value="old">Eng avvalgilari</option></select></label>
+    </div><p class="caption" id="library-count" role="status"></p><ul class="saved-list">${cards}</ul>
+    <p id="library-no-match" class="form-panel" hidden>Shu ism va mavzuga mos maktub topilmadi.</p>
+    ${action('pick', 'Yangi maktub yozish ' + icon('right'), 'soft')}` : `<div class="form-panel empty"><span aria-hidden="true">♡</span><p>Hali maktub saqlamading.</p>${action('pick', 'Birinchi maktubimni yozaman')}</div>`}
   </section>`);
+  if (!rows.length) return;
+  const search = root.querySelector('#library-search');
+  const mood = root.querySelector('#library-mood');
+  const order = root.querySelector('#library-order');
+  const list = root.querySelector('.saved-list');
+  const normalize = value => value.normalize('NFC').toLowerCase().replace(/[‘’ʻʼ`]/g, "'").trim();
+  const entries = [...list.children].map(card => ({ card, name: normalize(card.querySelector('h2 a span').textContent) }));
+  function filter() {
+    const term = normalize(search.value);
+    let matches = 0;
+    for (const { card, name } of entries) {
+      card.hidden = !name.includes(term) || Boolean(mood.value && mood.value !== card.dataset.libraryMood);
+      if (!card.hidden) matches++;
+    }
+    root.querySelector('#library-count').textContent = `${matches} ta maktub`;
+    root.querySelector('#library-no-match').hidden = matches > 0;
+  }
+  search.addEventListener('input', filter);
+  mood.addEventListener('change', filter);
+  order.addEventListener('change', () => {
+    const direction = order.value === 'old' ? 1 : -1;
+    entries.sort((a, b) => direction * (a.card.dataset.created - b.card.dataset.created));
+    list.append(...entries.map(({ card }) => card));
+  });
+  filter();
 }
 
 function inviteView(complete = false) {
@@ -544,7 +595,7 @@ async function currentRoute() {
     screen = 'chat-stats';
     loading('Suhbatnoma yuklanmoqda…');
     try {
-      const view = await import('./chat-stats.mjs?v=9');
+      const view = await import('./chat-stats.mjs?v=10');
       if (ticket === rendering) {
         render(view.chatStatsMarkup());
         releaseChatStats = view.bindChatStats(root, h);
@@ -865,14 +916,11 @@ function confirmDelete(id) {
 }
 
 function suggest(index) {
-  const mood = moods[draft.mood];
-  const promptList = suggestions[draft.mood] || mood.prompts.map(item => item[1]);
-  const firstEmpty = mood.prompts.findIndex((_, index) => !draft.answers[index]?.trim());
-  if (firstEmpty === -1) return announce('Savollarning hammasiga yozib bo‘lding.');
-  const target = !draft.answers[index]?.trim() && index < mood.prompts.length ? index : firstEmpty;
-  const editor = document.querySelector(`[name="answer-${target}"]`);
-  draft.answers[target] = editor.value = promptList[index];
+  const editor = document.querySelector(`[name="answer-${index}"]`);
+  if (!editor) return;
   editor.focus();
+  if (editor.value.trim()) return announce('Bu savolga yozgan matning bor. Uni shu yerda davom ettirishing mumkin.');
+  draft.answers[index] = editor.value = starterLines()[index];
   editor.setSelectionRange(editor.value.length, editor.value.length);
 }
 
@@ -893,7 +941,10 @@ function handleInput(event) {
   if (name.startsWith('answer-')) draft.answers[Number(name.slice(7))] = value;
   else if (name === 'group') draft.group = element.checked;
   else if (name === 'hotspot' && pendingSpot) pendingSpot.text = value;
-  else if (['recipient', 'sender', 'theme', 'music', 'message'].includes(name)) target[name] = value;
+  else if (name === 'theme') {
+    target.theme = value;
+    root.querySelector('#theme-preview').className = `theme-postcard theme-${value}`;
+  } else if (['recipient', 'sender', 'tone', 'music', 'message'].includes(name)) target[name] = value;
   setError();
 }
 
@@ -929,7 +980,7 @@ root.addEventListener('click', async event => {
       break;
     case 'pick': pickMood(); break;
     case 'back': back(); break;
-    case 'compose': compose(mood); break;
+    case 'compose': compose(mood, '', control.dataset.recipient, control.dataset.tone); break;
     case 'demo': navigate(mood ? `/#namuna=${mood}` : '/#namuna'); break;
     case 'retry':
       if (pagesMode ? !pagesLetters : !session) await boot();
@@ -937,6 +988,21 @@ root.addEventListener('click', async event => {
       break;
     case 'suggest': suggest(Number(index)); break;
     case 'open-letter': openAnimation(control); break;
+    case 'reveal-all':
+      revealIndex = Infinity;
+      readLetter();
+      focusMain();
+      break;
+    case 'download-letter': {
+      const { recipient, sender, answers } = visibleLetter.letter;
+      const body = [`${recipient} uchun`, ...answers.filter(Boolean), sender && `Mehr bilan,\n${sender}`].filter(Boolean).join('\n\n');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' }));
+      link.download = 'ardoq-maktub.txt';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      break;
+    }
     case 'reveal-next': {
       revealIndex++;
       readLetter();

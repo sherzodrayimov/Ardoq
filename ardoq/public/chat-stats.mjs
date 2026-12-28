@@ -1,4 +1,4 @@
-import { chatOptions, openArchive, summarizeChat } from './chat-archive.mjs?v=9';
+import { chatOptions, openArchive, summarizeChat } from './chat-archive.mjs?v=10';
 
 const weekdays = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
 const month = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
@@ -17,7 +17,7 @@ export function chatStatsMarkup() {
     <header class="chat-cover">
       <div class="chat-cover-copy">
         <h1>Suhbatnoma</h1>
-        <p>Ilk salom qachon yozilgan? Suhbat qaysi kunlari qizigan? Telegram arxividan yozishmalaring tarixini ko‘r.</p>
+        <p>Ilk xabar qachon yozilgan? Qaysi oyda ko‘proq gaplashgansiz? Telegram arxivi yozishmalaringiz tarixini ko‘rsatadi.</p>
       </div>
       <div class="chat-decoration" aria-hidden="true">
         <span class="chat-orbit"></span><span class="chat-shine">✦</span>
@@ -36,10 +36,10 @@ export function chatStatsMarkup() {
         <input class="visually-hidden" type="file" id="chat-file" name="archive" accept=".html,.htm,.json,.zip,text/html,application/json,application/zip">
         <button class="button quiet" type="button" id="chat-demo">Namunaviy hisobot</button>
       </div>
-      <p class="chat-privacy">Hisob-kitob qurilmangda bajariladi. Fayl serverga yuborilmaydi.</p>
+      <p class="chat-privacy">Arxiv qurilmangda tahlil qilinadi. Fayl serverga yuborilmaydi.</p>
     </div>
     <details class="chat-export"><summary>Arxivni qanday olaman?</summary>
-      <p>Telegram’da suhbatni ochib, <strong>Export chat history</strong> orqali eksport qil. <code>messages.html</code> yoki <code>result.json</code> faylini tanla. Bir nechta HTML fayl bo‘lsa, eksport papkasini ZIP qilib yukla. Hisobot uchun surat, audio va yordamchi JS fayllari kerak emas.</p>
+      <p>Telegram Desktop’da kerakli suhbatni och va <strong>Export chat history</strong> bo‘limidan eksport qil. <code>messages.html</code> yoki <code>result.json</code> faylini tanla. Xabarlar bir nechta HTML faylga bo‘lingan bo‘lsa, eksport papkasini ZIP qilib tanla. Arxiv hajmini kamaytirish uchun surat va audio fayllarni eksportga qo‘shmasang ham bo‘ladi.</p>
     </details>
     <p id="chat-progress" class="chat-progress" role="status"></p>
     <p id="chat-error" class="error" role="alert"></p>
@@ -67,6 +67,14 @@ function tone(index) {
   return ['plum', 'rose', 'moss', 'amber', 'blue'][index % 5];
 }
 
+function monthChart(monthly, selectedYear) {
+  const values = month.map((_, index) => monthly[`${selectedYear}-${String(index + 1).padStart(2, '0')}`] || 0);
+  const peak = peakIndices(values);
+  return `<p>${n(values.reduce((total, value) => total + value, 0))} ta xabar · Eng faol ${peak.length > 1 ? 'oylar' : 'oy'}: ${peak.map(index => month[index]).join(', ')}</p>
+    ${bars(values, month, 'Oylar bo‘yicha xabarlar')}
+    <div class="chat-axis month-axis" aria-hidden="true">${month.map(label => `<span>${label.slice(0, 3)}</span>`).join('')}</div>`;
+}
+
 function reportMarkup(report, demo, escape) {
   const { messages, words, people, first, last, days, hours, busiest, activeDays } = report;
   const peakDays = peakIndices(days);
@@ -74,6 +82,7 @@ function reportMarkup(report, demo, escape) {
   const weekday = peakDays[0];
   const hour = peakHours[0];
   const hasTime = first !== null;
+  const years = [...new Set(Object.keys(report.monthly).map(key => key.slice(0, 4)))].sort().reverse();
   const firstDate = hasTime ? isoDate(first) : '';
   const lastDate = hasTime ? isoDate(last) : '';
   const visible = people.slice(0, 8);
@@ -88,7 +97,8 @@ function reportMarkup(report, demo, escape) {
   return `<section class="chat-report" aria-labelledby="chat-result-title">
     <div class="chat-report-title">
       <h2 id="chat-result-title" tabindex="-1">${demo ? 'Namunaviy hisobot' : 'Suhbat hisoboti'}</h2>
-      <button type="button" class="button quiet" id="chat-clear">Hisobotni tozalash</button>
+      <div class="chat-report-actions"><button type="button" class="button soft" id="chat-download">Hisobotni saqlash</button>
+      <button type="button" class="button quiet" id="chat-clear">Hisobotni tozalash</button></div>
     </div>
     <dl class="chat-summary">
       ${tiles.map(([color, label, total, icon]) => `<div class="chat-tone-${color}">
@@ -102,7 +112,7 @@ function reportMarkup(report, demo, escape) {
           ${shares.map((item, i) => `<i class="chat-tone-${tone(i)}" style="--share:${item.messages}"></i>`).join('')}
         </div>
         <ul class="chat-people">${shares.map((item, i) => `<li class="chat-tone-${tone(i)}">
-          <span><i aria-hidden="true"></i><bdi>${escape(item.name)}</bdi></span><span>${n(item.messages)} ta xabar · ${n(item.words)} ta so‘z</span>
+          <span><i aria-hidden="true"></i><bdi>${escape(item.name)}</bdi></span><span>${n(item.messages)} ta xabar (${n(Math.round(100 * item.messages / messages))}%) · ${n(item.words)} ta so‘z</span>
         </li>`).join('')}</ul>
       </section>
       <section class="chat-card chat-date-card chat-tone-amber">
@@ -131,6 +141,11 @@ function reportMarkup(report, demo, escape) {
           ${bars(hours, hours.map((_, i) => clock(i)), 'Soatlar bo‘yicha xabarlar')}
           <div class="chat-axis" aria-hidden="true"><span>00:00</span><span>12:00</span><span>23:00</span></div>` : ''}
       </section>
+      ${years.length ? `<section class="chat-card chat-wide chat-chart-card chat-tone-rose">
+        <div class="chat-words-heading"><h3>Oylar bo‘yicha yozishmalar</h3>
+          <label class="chat-picker"><span class="visually-hidden">Hisobot yili</span><select id="chat-year">${years.map(year => `<option value="${year}">${year}-yil</option>`).join('')}</select></label></div>
+        <div id="chat-months">${monthChart(report.monthly, years[0])}</div>
+      </section>` : ''}
       <section class="chat-card chat-wide chat-words-card">
         <div class="chat-words-heading">
           <h3>Eng ko‘p ishlatilgan so‘zlar</h3>
@@ -144,6 +159,33 @@ function reportMarkup(report, demo, escape) {
     </div>
     <p class="chat-report-note">Hisobot faqat arxivga kirgan xabarlarni hisoblaydi.</p>
   </section>`;
+}
+
+function downloadReport(report) {
+  const days = peakIndices(report.days).map(index => weekdays[index]);
+  const hours = peakIndices(report.hours).map(index => `${clock(index)}–${clock((index + 1) % 24)}`);
+  const lines = ['Suhbatnoma', `${n(report.messages)} ta xabar · ${n(report.words)} ta so‘z · ${n(report.activeDays)} faol kun`];
+  if (report.first !== null) lines.push(
+    `Birinchi xabar: ${dateLabel(isoDate(report.first))}`,
+    `Oxirgi xabar: ${dateLabel(isoDate(report.last))}`,
+    `Eng faol sana: ${dateLabel(report.busiest.date)} (${n(report.busiest.total)} ta xabar)`,
+    `Haftaning eng faol kunlari: ${days.join(', ')}`,
+    `Eng faol soatlar: ${hours.join(', ')} (Toshkent vaqti)`
+  );
+  lines.push('', 'Ishtirokchilar', ...report.people.map(person => `${person.name}: ${n(person.messages)} ta xabar · ${n(person.words)} ta so‘z`));
+  lines.push('', 'Eng ko‘p ishlatilgan so‘zlar', ...report.top.map(([word, total]) => `${word}: ${n(total)} marta`));
+  if (report.first !== null) {
+    lines.push('', 'Oylar bo‘yicha xabarlar');
+    for (const key of Object.keys(report.monthly).sort()) {
+      const [year, index] = key.split('-');
+      lines.push(`${year}-yil, ${month[Number(index) - 1]}: ${n(report.monthly[key])} ta xabar`);
+    }
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }));
+  link.download = 'suhbatnoma.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 function wordsMarkup(words, escape) {
@@ -231,7 +273,7 @@ export function bindChatStats(root, escape) {
     const request = ++revision;
     try {
       if (!worker) {
-        worker = new Worker(new URL('./chat-archive-worker.mjs?v=9', import.meta.url), { type: 'module' });
+        worker = new Worker(new URL('./chat-archive-worker.mjs?v=10', import.meta.url), { type: 'module' });
         worker.onmessage = ({ data }) => {
           if (disposed || data.request !== revision) return;
           progress.textContent = '';
@@ -275,11 +317,16 @@ export function bindChatStats(root, escape) {
     else queue(null, +select.value);
   });
   output.addEventListener('change', event => {
-    if (event.target.id !== 'chat-person' || !report) return;
-    const top = report.people[+event.target.value]?.top || report.top;
-    $('#chat-words').innerHTML = wordsMarkup(top, escape);
+    if (!report) return;
+    if (event.target.id === 'chat-person') {
+      const top = report.people[+event.target.value]?.top || report.top;
+      $('#chat-words').innerHTML = wordsMarkup(top, escape);
+    } else if (event.target.id === 'chat-year') {
+      $('#chat-months').innerHTML = monthChart(report.monthly, event.target.value);
+    }
   });
   output.addEventListener('click', event => {
+    if (event.target.id === 'chat-download' && report) downloadReport(report);
     if (event.target.id !== 'chat-clear') return;
     clear();
     input.focus();

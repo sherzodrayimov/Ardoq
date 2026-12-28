@@ -90,6 +90,7 @@ export function summarizeChat(chat) {
   const wordCounts = new Map();
   const people = new Map();
   const daily = new Map();
+  const monthly = new Map();
   const days = Array(7).fill(0);
   const hours = Array(24).fill(0);
   let messages = 0;
@@ -122,13 +123,16 @@ export function summarizeChat(chat) {
 
     const stamp = messageTime(item);
     if (stamp === null) continue;
+    const local = new Date(stamp + timeZone);
+    if (!(local.getUTCFullYear() >= 1 && local.getUTCFullYear() <= 9999)) continue;
     if (first === null || stamp < first) first = stamp;
     if (last === null || stamp > last) last = stamp;
-    const local = new Date(stamp + timeZone);
     const date = local.toISOString().slice(0, 10);
+    const month = date.slice(0, 7);
     days[(local.getUTCDay() + 6) % 7]++;
     hours[local.getUTCHours()]++;
     daily.set(date, (daily.get(date) || 0) + 1);
+    monthly.set(month, (monthly.get(month) || 0) + 1);
   }
   let busiest = null;
   for (const [date, total] of daily) {
@@ -136,6 +140,7 @@ export function summarizeChat(chat) {
   }
   return {
     messages, words, first, last, days, hours, busiest, activeDays: daily.size,
+    monthly: Object.fromEntries(monthly),
     top: topWords(wordCounts),
     people: [...people.values()].sort((a, b) => b.messages - a.messages || compareWord(a.name, b.name)).map(
       ({ name, messages, words, counts }) => ({ name, messages, words, top: topWords(counts) })
