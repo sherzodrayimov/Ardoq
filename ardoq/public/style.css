@@ -705,3 +705,31 @@ body { -webkit-font-smoothing: antialiased; }
 }
 
 .writer-paper .lede + .caption { margin: 0 0 18px; }
+@keyframes seal-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 6px 18px rgba(138, 40, 68, .22); }
+  50% { transform: scale(1.06); box-shadow: 0 10px 26px rgba(138, 40, 68, .34); }
+}
+
+@keyframes letter-unfold {
+  0% { opacity: 0; transform: translateY(18px) scale(.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes card-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* Maktub ochilganda yumshoq paydo bo'lish va muhr (wax) effekti */
+.letter-open, .letter-card {
+  animation: letter-unfold .6s var(--ease) both;
+}
+
+.wax-seal, .seal {
+  animation: seal-pulse 3.6s ease-in-out infinite;
+  transition: transform .25s var(--ease), box-shadow .25s var(--ease);
+}
+
+.wax-seal:hover, .seal:hover {
+  transform: scale(1.1);
+}
